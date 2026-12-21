@@ -116,36 +116,38 @@ export const TimeSlider: React.FC<TimeSliderProps> = ({
   const preloadPct = preloadStatus.total > 0 ? Math.round((preloadStatus.loaded / preloadStatus.total) * 100) : 0;
 
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", opacity: disabled ? 0.5 : 1 }}>
+    <div className={`atlas-timeline${disabled ? " is-disabled" : ""}`}>
       {/* Nút Play / Pause */}
       <button
         type="button"
         onClick={handleTogglePlay}
         disabled={disabled}
+        aria-label={playing ? "Tạm dừng timelapse" : pendingPlay ? "Đang tải dữ liệu 5 năm" : "Phát timelapse"}
         title={playing ? "Tạm dừng timelapse" : pendingPlay ? "Đang tải dữ liệu 5 năm…" : "Phát video timelapse"}
-        style={{
-          width: 34,
-          height: 34,
-          borderRadius: "50%",
-          border: "none",
-          background: playing ? "#f97316" : pendingPlay ? "#eab308" : "#2563eb",
-          color: "#fff",
-          fontSize: 13,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          cursor: disabled ? "not-allowed" : "pointer",
-          flexShrink: 0
-        }}
+        className={`atlas-play-btn${playing ? " is-playing" : pendingPlay ? " is-pending" : ""}`}
       >
-        {playing ? "❚❚" : pendingPlay ? "⏳" : "▶"}
+        {playing ? (
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <rect x="6" y="4" width="4" height="16" rx="1" />
+            <rect x="14" y="4" width="4" height="16" rx="1" />
+          </svg>
+        ) : pendingPlay ? (
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+            <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4" />
+          </svg>
+        ) : (
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <polygon points="6 4 20 12 6 20 6 4" />
+          </svg>
+        )}
       </button>
 
       {/* Thanh tua liên tục 2016.0 → 2024.0 */}
-      <div style={{ display: "flex", flexDirection: "column", width: 250, gap: 2 }}>
+      <div className="atlas-slider-track">
         <input
           id="year-slider"
           type="range"
+          className="atlas-slider-input"
           min={minYear}
           max={maxYear}
           step={0.01}
@@ -157,57 +159,35 @@ export const TimeSlider: React.FC<TimeSliderProps> = ({
             onChange(v);
           }}
           style={{
-            width: "100%",
-            height: 6,
-            cursor: disabled ? "not-allowed" : "pointer",
-            accentColor: "#38bdf8",
-            background: `linear-gradient(to right, #38bdf8 0%, #38bdf8 ${progressPct}%, #334155 ${progressPct}%, #334155 100%)`,
-            borderRadius: 999
+            background: `linear-gradient(to right, var(--river) 0%, var(--river) ${progressPct}%, var(--border-strong) ${progressPct}%, var(--border-strong) 100%)`
           }}
         />
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11 }}>
+        <div className="atlas-slider-years">
           {years.map((y) => {
             const isNearest = y === bracket.nearestYear;
             return (
-              <span
+              <button
                 key={y}
+                type="button"
+                disabled={disabled}
                 onClick={() => handleJumpYear(y)}
                 title={`Nhảy tới mốc năm ${y}`}
-                style={{
-                  cursor: disabled ? "default" : "pointer",
-                  fontWeight: isNearest ? 700 : 400,
-                  color: isNearest ? "#38bdf8" : "#cbd5e1",
-                  userSelect: "none"
-                }}
+                className={`atlas-year-tick${isNearest ? " is-nearest" : ""}`}
               >
                 {y}
-              </span>
+              </button>
             );
           })}
         </div>
       </div>
 
       {/* Nhãn thời gian liên tục */}
-      <label
-        htmlFor="year-slider"
-        style={{
-          minWidth: 148,
-          fontSize: 13,
-          fontWeight: 700,
-          fontVariantNumeric: "tabular-nums",
-          color: "#f8fafc",
-          whiteSpace: "nowrap"
-        }}
-      >
+      <label htmlFor="year-slider" className="atlas-timeline-label">
         {formatTimelineLabel(timelineValue)}
       </label>
 
       {/* Tốc độ phát 0.5x / 1x / 2x */}
-      <div
-        role="group"
-        aria-label="Tốc độ phát"
-        style={{ display: "flex", background: "#1e293b", borderRadius: 6, padding: 2, gap: 2 }}
-      >
+      <div role="group" aria-label="Tốc độ phát" className="atlas-speed-group">
         {SPEEDS.map((s) => {
           const active = speed === s;
           return (
@@ -215,18 +195,10 @@ export const TimeSlider: React.FC<TimeSliderProps> = ({
               key={s}
               type="button"
               disabled={disabled}
+              aria-pressed={active}
               onClick={() => setSpeed(s)}
               title={`Tốc độ ${s}x`}
-              style={{
-                border: "none",
-                borderRadius: 4,
-                padding: "3px 7px",
-                fontSize: 11,
-                fontWeight: active ? 700 : 500,
-                background: active ? "#2563eb" : "transparent",
-                color: active ? "#fff" : "#cbd5e1",
-                cursor: disabled ? "not-allowed" : "pointer"
-              }}
+              className={`atlas-speed-btn${active ? " is-active" : ""}`}
             >
               {s}x
             </button>
@@ -241,87 +213,39 @@ export const TimeSlider: React.FC<TimeSliderProps> = ({
         onClick={() => setLoop((l) => !l)}
         aria-pressed={loop}
         title={loop ? "Đang bật lặp lại (Loop)" : "Đang tắt lặp lại (Loop)"}
-        style={{
-          border: loop ? "1px solid #38bdf8" : "1px solid #334155",
-          borderRadius: 6,
-          padding: "3px 8px",
-          fontSize: 11,
-          fontWeight: 600,
-          background: loop ? "#0369a1" : "#1e293b",
-          color: loop ? "#fff" : "#94a3b8",
-          cursor: disabled ? "not-allowed" : "pointer",
-          whiteSpace: "nowrap"
-        }}
+        className={`atlas-loop-btn${loop ? " is-active" : ""}`}
       >
-        ↻ Lặp
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M17 2l4 4-4 4" />
+          <path d="M3 11v-1a4 4 0 0 1 4-4h14" />
+          <path d="M7 22l-4-4 4-4" />
+          <path d="M21 13v1a4 4 0 0 1-4 4H3" />
+        </svg>
+        Lặp
       </button>
 
       {/* Trạng thái preload cache 5 năm */}
       {preloadStatus.error ? (
-        <span
-          title={preloadStatus.error}
-          style={{
-            fontSize: 11,
-            padding: "2px 8px",
-            borderRadius: 10,
-            background: "#991b1b",
-            color: "#fecaca",
-            whiteSpace: "nowrap"
-          }}
-        >
-          ⚠ Lỗi tải cache
+        <span title={preloadStatus.error} className="atlas-cache-pill is-error">
+          Lỗi tải cache
         </span>
       ) : preloadStatus.ready ? (
-        <span
-          title="Đã tải trước và cache toàn bộ 5 mốc năm (2016–2024)"
-          style={{
-            fontSize: 11,
-            padding: "2px 8px",
-            borderRadius: 10,
-            background: "#14532d",
-            color: "#bbf7d0",
-            whiteSpace: "nowrap"
-          }}
-        >
-          ✓ Cache 5 năm
+        <span title="Đã tải trước và cache toàn bộ 5 mốc năm (2016–2024)" className="atlas-cache-pill is-ready">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+          Cache 5 năm
         </span>
       ) : (
         <span
           title={`Đang tải trước dữ liệu 5 năm (${preloadStatus.loaded}/${preloadStatus.total})`}
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 6,
-            fontSize: 11,
-            padding: "2px 8px",
-            borderRadius: 10,
-            background: "#1e293b",
-            color: "#bae6fd",
-            whiteSpace: "nowrap",
-            fontVariantNumeric: "tabular-nums"
-          }}
+          className="atlas-cache-pill is-loading"
         >
           <span>
-            Đang đệm {preloadStatus.loaded}/{preloadStatus.total}
+            Đệm {preloadStatus.loaded}/{preloadStatus.total}
           </span>
-          <span
-            style={{
-              width: 34,
-              height: 4,
-              background: "#334155",
-              borderRadius: 999,
-              overflow: "hidden",
-              display: "inline-block"
-            }}
-          >
-            <span
-              style={{
-                display: "block",
-                width: `${preloadPct}%`,
-                height: "100%",
-                background: "#38bdf8"
-              }}
-            />
+          <span className="atlas-cache-bar">
+            <span className="atlas-cache-bar-fill" style={{ width: `${preloadPct}%` }} />
           </span>
         </span>
       )}

@@ -33,19 +33,19 @@ export const MAP_CENTER: [number, number] = [105.855, 21.08]; // EPSG:4326 — C
 const MAP_ZOOM = 11.5;
 
 export const CHANGE_COLORS = {
-  stable: "#2563eb", // xanh dương
-  gain: "#16a34a", // xanh lá
-  loss: "#f97316" // đỏ cam
+  stable: "#1B4F72", // xanh sông sâu
+  gain: "#2B6251", // xanh rêu bản đồ
+  loss: "#B4652A" // hổ phách đất nung
 } as const;
 
 /** Thang màu Choropleth mật độ dân số (người/km²). */
 export const DENSITY_STOPS: Array<[number, string]> = [
-  [0, "#fff7ec"],
-  [2000, "#fdd49e"],
-  [5000, "#fc8d59"],
-  [10000, "#e34a33"],
-  [15000, "#b30000"],
-  [20000, "#7f0000"]
+  [0, "#fdf6e9"],
+  [2000, "#f6d5a8"],
+  [5000, "#e89c62"],
+  [10000, "#cf6538"],
+  [15000, "#a6361c"],
+  [20000, "#6e1d10"]
 ];
 
 const EMPTY_FC: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
@@ -125,16 +125,22 @@ const fmt = (v: unknown, digits = 2) =>
 
 const CHANGE_LABEL: Record<string, string> = { stable: "Ổn định", gain: "Tăng (mới xuất hiện)", loss: "Mất (thu hẹp)" };
 
+const POPUP_CHANGE_COLORS: Record<string, string> = {
+  stable: "var(--river)",
+  gain: "var(--moss)",
+  loss: "var(--amber)"
+};
+
 function row(label: string, value: string) {
-  return `<tr><td style="color:#64748b;padding:1px 8px 1px 0">${label}</td><td style="font-weight:600">${value}</td></tr>`;
+  return `<tr><td>${label}</td><td>${value}</td></tr>`;
 }
 
 function waterPopup(p: Record<string, unknown>) {
   const ct = String(p.change_type);
-  const color = CHANGE_COLORS[ct as keyof typeof CHANGE_COLORS] ?? "#64748b";
+  const color = POPUP_CHANGE_COLORS[ct] ?? "var(--fg-muted)";
   return `
-    <div style="font-size:12px;min-width:200px">
-      <div style="font-weight:700;margin-bottom:4px;color:${color}">💧 Mặt nước ${esc(p.water_id)}</div>
+    <div class="atlas-popup">
+      <div class="atlas-popup-title" style="color:${color}"><span class="atlas-popup-dot" style="background:${color}"></span>Mặt nước ${esc(p.water_id)}</div>
       <table>
         ${row("Năm", esc(p.year))}
         ${row("Biến động", `<span style="color:${color}">${esc(CHANGE_LABEL[ct] ?? ct)}</span>`)}
@@ -150,20 +156,20 @@ function popPopup(p: Record<string, unknown>) {
   // queryRenderedFeatures có thể trả boolean dưới dạng chuỗi
   const inBuffer = p.in_water_buffer_500m === true || p.in_water_buffer_500m === "true";
   return `
-    <div style="font-size:12px;min-width:200px">
-      <div style="font-weight:700;margin-bottom:4px;color:#b30000">🏘️ Ô dân cư ${esc(p.grid_id)}</div>
+    <div class="atlas-popup">
+      <div class="atlas-popup-title" style="color:var(--amber)"><span class="atlas-popup-dot" style="background:var(--amber)"></span>Ô dân cư ${esc(p.grid_id)}</div>
       <table>
         ${row("Năm", esc(p.year))}
         ${row("Dân số", `${fmt(p.pop_count, 0)} người`)}
         ${row("Mật độ", `${fmt(p.density_per_km2, 0)} người/km²`)}
-        ${row("Vùng đệm 500m", inBuffer ? "✅ Có" : "❌ Không")}
+        ${row("Vùng đệm 500m", inBuffer ? "Trong vùng đệm" : "Ngoài vùng đệm")}
         ${row("K/c tới mặt nước", `${fmt(p.dist_to_water_m, 0)} m`)}
       </table>
     </div>`;
 }
 
 function locationPopup(lng: number, lat: number) {
-  return `<div style="font-size:12px"><b>📍 Tọa độ (EPSG:4326)</b><br/>Kinh độ: ${lng.toFixed(5)}<br/>Vĩ độ: ${lat.toFixed(5)}<br/><span style="color:#64748b">Không có đối tượng tại điểm này</span></div>`;
+  return `<div class="atlas-popup"><div class="atlas-popup-title">Tọa độ (EPSG:4326)</div><table>${row("Kinh độ", lng.toFixed(5))}${row("Vĩ độ", lat.toFixed(5))}</table><div style="margin-top:4px;color:var(--fg-muted);font-size:11px">Không có đối tượng tại điểm này</div></div>`;
 }
 
 // ───────────────────────────── Đồng bộ camera giữa 2 bản đồ ─────────────────────────────
@@ -287,8 +293,8 @@ const MapView: React.FC<MapViewProps> = ({
           source: `pop-${y}`,
           layout: { visibility: "none" },
           paint: {
-            "line-color": ["case", ["==", ["get", "in_water_buffer_500m"], true], "#7c3aed", "#ffffff"],
-            "line-width": ["case", ["==", ["get", "in_water_buffer_500m"], true], 1.2, 0.5],
+            "line-color": ["case", ["==", ["get", "in_water_buffer_500m"], true], "#1F7A8C", "#ffffff"],
+            "line-width": ["case", ["==", ["get", "in_water_buffer_500m"], true], 1.3, 0.5],
             "line-opacity": 0
           }
         });
@@ -327,7 +333,7 @@ const MapView: React.FC<MapViewProps> = ({
         id: "aoi-line",
         type: "line",
         source: "aoi",
-        paint: { "line-color": "#dc2626", "line-width": 2.5 }
+        paint: { "line-color": "#9E2A2B", "line-width": 2.4 }
       });
 
       setReady(true);
@@ -350,7 +356,7 @@ const MapView: React.FC<MapViewProps> = ({
         features.find((f) => f.layer.id.startsWith("pop-fill-"));
 
       let html: string;
-      if (water && pop) html = waterPopup(water.properties) + "<hr style='margin:6px 0'/>" + popPopup(pop.properties);
+      if (water && pop) html = waterPopup(water.properties) + '<hr class="atlas-popup-hr"/>' + popPopup(pop.properties);
       else if (water) html = waterPopup(water.properties);
       else if (pop) html = popPopup(pop.properties);
       else html = locationPopup(e.lngLat.lng, e.lngLat.lat);
@@ -569,56 +575,30 @@ const MapView: React.FC<MapViewProps> = ({
   return (
     <div style={{ position: "relative", flex: 1, minWidth: 0, height: "100%" }}>
       <div ref={containerRef} style={{ position: "absolute", inset: 0 }} />
-      <div style={badgeStyle}>
-        <strong style={{ fontSize: 15, fontVariantNumeric: "tabular-nums" }}>
+      <div className="atlas-map-hud">
+        <div className="atlas-map-hud-title">
           {label ?? formatTimelineLabel(timelineValue)}
-        </strong>
-        <div style={{ fontSize: 11, color: "#475569", fontVariantNumeric: "tabular-nums" }}>
+        </div>
+        <div className="atlas-map-hud-meta">
           {waterCount} đa giác nước · {popCount} ô dân cư{onlyBuffer ? " (≤500m)" : ""}
         </div>
-        {loading > 0 && <div style={{ fontSize: 11, color: "#2563eb" }}>Đang tải dữ liệu…</div>}
-        {error && <div style={{ fontSize: 11, color: "#dc2626" }}>Lỗi: {error}</div>}
+        {loading > 0 && <div style={{ fontSize: 11, color: "var(--teal)" }}>Đang tải dữ liệu…</div>}
+        {error && <div style={{ fontSize: 11, color: "var(--crimson)" }}>Lỗi: {error}</div>}
       </div>
     </div>
   );
 };
 
-const badgeStyle: React.CSSProperties = {
-  position: "absolute",
-  top: 10,
-  left: 10,
-  background: "rgba(255,255,255,0.92)",
-  padding: "6px 10px",
-  borderRadius: 6,
-  boxShadow: "0 1px 4px rgba(0,0,0,0.2)",
-  pointerEvents: "none"
-};
-
 // ───────────────────────────── Chú giải ─────────────────────────────
 
 const Legend: React.FC<{ showWater: boolean; showPopulation: boolean }> = ({ showWater, showPopulation }) => (
-  <div
-    style={{
-      position: "absolute",
-      bottom: 30,
-      left: 10,
-      background: "rgba(255,255,255,0.94)",
-      padding: "8px 12px",
-      borderRadius: 6,
-      boxShadow: "0 1px 4px rgba(0,0,0,0.2)",
-      fontSize: 12,
-      zIndex: 2,
-      display: "flex",
-      flexDirection: "column",
-      gap: 4
-    }}
-  >
+  <div className="atlas-map-legend">
     <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-      <span style={{ width: 16, height: 0, borderTop: "3px solid #dc2626" }} /> Ranh giới AOI
+      <span style={{ width: 16, height: 0, borderTop: "2.5px solid #9E2A2B" }} /> Ranh giới AOI
     </div>
     {showWater && (
       <>
-        <strong style={{ marginTop: 4 }}>Mặt nước (change_type)</strong>
+        <div className="atlas-legend-heading">Mặt nước (change_type)</div>
         {(
           [
             ["stable", "Ổn định"],
@@ -627,7 +607,7 @@ const Legend: React.FC<{ showWater: boolean; showPopulation: boolean }> = ({ sho
           ] as const
         ).map(([k, t]) => (
           <div key={k} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <span style={{ width: 14, height: 14, background: CHANGE_COLORS[k], opacity: 0.8, borderRadius: 2 }} />
+            <span style={{ width: 13, height: 13, background: CHANGE_COLORS[k], opacity: 0.85, borderRadius: 2 }} />
             {t} ({k})
           </div>
         ))}
@@ -635,17 +615,17 @@ const Legend: React.FC<{ showWater: boolean; showPopulation: boolean }> = ({ sho
     )}
     {showPopulation && (
       <>
-        <strong style={{ marginTop: 4 }}>Mật độ dân số (người/km²)</strong>
+        <div className="atlas-legend-heading">Mật độ dân số (người/km²)</div>
         <div style={{ display: "flex" }}>
           {DENSITY_STOPS.map(([v, c]) => (
-            <div key={v} style={{ textAlign: "center", width: 36 }}>
-              <div style={{ height: 10, background: c, opacity: 0.8 }} />
-              <div style={{ fontSize: 10 }}>{v >= 1000 ? `${v / 1000}k` : v}</div>
+            <div key={v} style={{ textAlign: "center", width: 34 }}>
+              <div style={{ height: 9, background: c, opacity: 0.9 }} />
+              <div style={{ fontSize: 10, fontFamily: "var(--font-mono)" }}>{v >= 1000 ? `${v / 1000}k` : v}</div>
             </div>
           ))}
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <span style={{ width: 14, height: 14, border: "2px solid #7c3aed" }} /> Ô trong vùng đệm 500m
+        <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 2 }}>
+          <span style={{ width: 13, height: 13, border: "2px solid #1F7A8C", borderRadius: 2 }} /> Ô trong vùng đệm 500m
         </div>
       </>
     )}
@@ -718,11 +698,11 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
   }, [aoi]);
 
   return (
-    <div style={{ position: "relative", flex: 1, display: "flex", minWidth: 0 }}>
+    <div className="atlas-map-wrap">
       {compareMode ? (
         <>
           <MapView key="cmp-left" {...common} timelineValue={compareYears[0]} label={`◀ ${compareYears[0]}`} />
-          <div style={{ width: 3, background: "#0f172a", zIndex: 1 }} />
+          <div className="atlas-compare-divider" />
           <MapView key="cmp-right" {...common} timelineValue={compareYears[1]} label={`${compareYears[1]} ▶`} />
         </>
       ) : (
@@ -730,20 +710,11 @@ export const MapCanvas: React.FC<MapCanvasProps> = ({
       )}
       <Legend showWater={showWater} showPopulation={showPopulation} />
       <button
+        type="button"
         onClick={resetView}
+        aria-label="Về tâm AOI"
         title="Về tâm AOI [105.855, 21.08]"
-        style={{
-          position: "absolute",
-          top: 120,
-          right: 10,
-          zIndex: 2,
-          padding: "4px 8px",
-          fontSize: 12,
-          borderRadius: 4,
-          border: "1px solid #cbd5e1",
-          background: "#fff",
-          cursor: "pointer"
-        }}
+        className="atlas-map-reset"
       >
         ⌖ AOI
       </button>

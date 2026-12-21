@@ -17,12 +17,13 @@ export const CompareToggle: React.FC<CompareToggleProps> = ({
   onChangeYears
 }) => {
   const [left, right] = compareYears;
-  const select = (value: number, onChange: (v: number) => void) => (
+  const select = (value: number, ariaLabel: string, onChange: (v: number) => void) => (
     <select
+      className="atlas-select"
+      aria-label={ariaLabel}
       value={value}
       disabled={!enabled || !onChangeYears}
       onChange={(e) => onChange(Number(e.target.value))}
-      style={{ padding: "2px 4px" }}
     >
       {years.map((y) => (
         <option key={y} value={y}>
@@ -33,21 +34,21 @@ export const CompareToggle: React.FC<CompareToggleProps> = ({
   );
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-      <label style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
+    <div className="atlas-card atlas-control-stack">
+      <label className="atlas-check-row">
         <input type="checkbox" checked={enabled} onChange={(e) => onToggle(e.target.checked)} />
-        <strong>
+        <span style={{ fontWeight: 600 }}>
           Chế độ So sánh {left} vs {right}
-        </strong>
+        </span>
       </label>
       {enabled && (
-        <div style={{ display: "flex", alignItems: "center", gap: 6, paddingLeft: 22, fontSize: 13 }}>
-          Trái {select(left, (v) => onChangeYears?.([v, right]))} ⇄ Phải{" "}
-          {select(right, (v) => onChangeYears?.([left, v]))}
+        <div className="atlas-compare-pickers">
+          Trái {select(left, "Năm bản đồ trái", (v) => onChangeYears?.([v, right]))} ⇄ Phải{" "}
+          {select(right, "Năm bản đồ phải", (v) => onChangeYears?.([left, v]))}
         </div>
       )}
       {enabled && (
-        <small style={{ paddingLeft: 22, color: "#64748b" }}>
+        <small className="atlas-helper-note">
           2 bản đồ được đồng bộ vị trí/zoom. Thanh thời gian tạm khóa.
         </small>
       )}

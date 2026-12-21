@@ -1,0 +1,2059 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChangeDetectionGIS — Tập Bản Đồ Nghiên Cứu Lõi (Editorial Atlas)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      /* Academic Cartography — Light (Warm Atlas Paper) */
+      --bg: #FAF8F3;
+      --bg-subtle: #F3EFE6;
+      --surface: #FFFFFF;
+      --surface-elevated: #FCFBF8;
+      --surface-code: #121C24;
+
+      --fg: #18222B;
+      --fg-secondary: #34424E;
+      --fg-muted: #5C6B77;
+
+      --border: #E6E1D6;
+      --border-strong: #D2CBB9;
+
+      /* Cartographic Accents */
+      --river: #1B4F72;
+      --river-soft: rgba(27, 79, 114, 0.08);
+      --river-border: rgba(27, 79, 114, 0.24);
+
+      --teal: #1F7A8C;
+      --teal-soft: rgba(31, 122, 140, 0.09);
+      --teal-border: rgba(31, 122, 140, 0.26);
+
+      --amber: #B4652A;
+      --amber-soft: rgba(180, 101, 42, 0.09);
+      --amber-border: rgba(180, 101, 42, 0.28);
+
+      --moss: #2B6251;
+      --moss-soft: rgba(43, 98, 81, 0.08);
+      --moss-border: rgba(43, 98, 81, 0.24);
+
+      --graticule: rgba(27, 79, 114, 0.085);
+      --contour: rgba(180, 101, 42, 0.09);
+
+      --shadow-xs: 0 1px 2px rgba(24, 34, 43, 0.04);
+      --shadow-sm: 0 4px 16px rgba(24, 34, 43, 0.05);
+
+      --radius-sm: 4px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+
+      --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+      --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --transition: 180ms cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    [data-theme="dark"] {
+      /* Academic Cartography — Dark (Nocturnal Atlas) */
+      --bg: #0E151B;
+      --bg-subtle: #121C24;
+      --surface: #15202A;
+      --surface-elevated: #1A2733;
+      --surface-code: #090F14;
+
+      --fg: #EEF2F5;
+      --fg-secondary: #C8D4DE;
+      --fg-muted: #8FA2B2;
+
+      --border: #233340;
+      --border-strong: #324758;
+
+      --river: #6FB3DE;
+      --river-soft: rgba(111, 179, 222, 0.14);
+      --river-border: rgba(111, 179, 222, 0.34);
+
+      --teal: #57B8CA;
+      --teal-soft: rgba(87, 184, 202, 0.14);
+      --teal-border: rgba(87, 184, 202, 0.34);
+
+      --amber: #E09458;
+      --amber-soft: rgba(224, 148, 88, 0.14);
+      --amber-border: rgba(224, 148, 88, 0.34);
+
+      --moss: #68B89C;
+      --moss-soft: rgba(104, 184, 156, 0.12);
+      --moss-border: rgba(104, 184, 156, 0.32);
+
+      --graticule: rgba(111, 179, 222, 0.08);
+      --contour: rgba(224, 148, 88, 0.085);
+
+      --shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.3);
+      --shadow-sm: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: 16px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--fg);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--river); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    button, input { font-family: inherit; }
+
+    :focus-visible {
+      outline: 2px solid var(--teal);
+      outline-offset: 2px;
+      border-radius: 3px;
+    }
+
+    /* Skip Link */
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 10px;
+      background: var(--river);
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      z-index: 1000;
+      font-weight: 600;
+    }
+    .skip-link:focus { left: 12px; }
+
+    /* Reading Progress Bar */
+    .reading-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      z-index: 200;
+      background: transparent;
+      pointer-events: none;
+    }
+
+    .reading-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--river), var(--teal), var(--amber));
+      transition: width 80ms linear;
+    }
+
+    /* Top Editorial Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 11px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      color: var(--fg);
+    }
+
+    .compass-mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1.5px solid var(--river-border);
+      background: var(--surface);
+      color: var(--river);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-family: var(--font-serif);
+      font-size: 1.12rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.1;
+    }
+
+    .brand-meta {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--fg-muted);
+      display: block;
+      margin-top: 2px;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a {
+      position: relative;
+      padding: 7px 12px;
+      font-size: 0.84rem;
+      font-weight: 500;
+      color: var(--fg-muted);
+      border-radius: var(--radius-sm);
+      transition: color var(--transition), background var(--transition);
+      min-height: 36px;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .nav-links a:hover {
+      color: var(--fg);
+      background: var(--bg-subtle);
+      text-decoration: none;
+    }
+
+    .nav-links a.active {
+      color: var(--river);
+      font-weight: 600;
+      background: var(--river-soft);
+    }
+
+    .nav-links a.active::after {
+      content: '';
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 2px;
+      height: 2px;
+      background: var(--river);
+      border-radius: 2px;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .action-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--fg-secondary);
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color var(--transition), color var(--transition), background var(--transition);
+    }
+
+    .action-btn:hover {
+      border-color: var(--river);
+      color: var(--river);
+      background: var(--surface-elevated);
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 32px 24px 80px;
+    }
+
+    /* Editorial GIS Hero */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 40px 40px 28px;
+      margin-bottom: 44px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .hero-bg-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero-top-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--teal);
+    }
+
+    .hero-coord {
+      color: var(--fg-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hero h1 {
+      margin: 0 0 12px;
+      font-family: var(--font-serif);
+      font-size: clamp(1.85rem, 3.2vw, 2.6rem);
+      font-weight: 600;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      color: var(--fg);
+      max-width: 28ch;
+    }
+
+    .hero-subtitle {
+      margin: 0 0 28px;
+      font-size: 1rem;
+      color: var(--fg-secondary);
+      max-width: 72ch;
+    }
+
+    /* Map Legend KPI Strip */
+    .legend-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      background: color-mix(in srgb, var(--bg) 55%, var(--surface));
+    }
+
+    .legend-item {
+      padding: 13px 16px;
+      border-right: 1px solid var(--border);
+    }
+
+    .legend-item:last-child { border-right: none; }
+
+    .legend-label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--fg-muted);
+    }
+
+    .legend-swatch {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    .legend-val {
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--fg);
+      margin-top: 5px;
+    }
+
+    @media (max-width: 860px) {
+      .hero { padding: 28px 22px 22px; }
+      .legend-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .legend-item:nth-child(2) { border-right: none; }
+      .legend-item:nth-child(1), .legend-item:nth-child(2) { border-bottom: 1px solid var(--border); }
+    }
+
+    @media (max-width: 520px) {
+      .legend-strip { grid-template-columns: 1fr; }
+      .legend-item { border-right: none; border-bottom: 1px solid var(--border); }
+      .legend-item:last-child { border-bottom: none; }
+    }
+
+    /* Editorial Sections */
+    section.atlas-section {
+      scroll-margin-top: 78px;
+      margin-bottom: 54px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+      padding-bottom: 14px;
+      border-bottom: 1.5px solid var(--border);
+    }
+
+    .section-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--amber);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: clamp(1.45rem, 2.2vw, 1.8rem);
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--fg);
+    }
+
+    .section-desc {
+      margin: 5px 0 0;
+      font-size: 0.92rem;
+      color: var(--fg-muted);
+      max-width: 68ch;
+    }
+
+    /* CRS Tags */
+    .crs-legend {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .crs-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .crs-4326 { background: var(--river-soft); color: var(--river); border-color: var(--river-border); }
+    .crs-32648 { background: var(--teal-soft); color: var(--teal); border-color: var(--teal-border); }
+    .crs-54009 { background: var(--amber-soft); color: var(--amber); border-color: var(--amber-border); }
+
+    /* Section 1: SVG Data Flow Diagram */
+    .diagram-frame {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px 18px 16px;
+      box-shadow: var(--shadow-xs);
+      overflow-x: auto;
+    }
+
+    .diagram-svg {
+      display: block;
+      width: 100%;
+      min-width: 760px;
+      height: auto;
+    }
+
+    .diagram-caption {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 0.81rem;
+      color: var(--fg-muted);
+    }
+
+    details.ascii-box {
+      margin-top: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    details.ascii-box summary {
+      padding: 11px 16px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--fg-secondary);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      user-select: none;
+      transition: background var(--transition);
+    }
+
+    details.ascii-box summary::-webkit-details-marker { display: none; }
+    details.ascii-box summary:hover { background: var(--bg-subtle); }
+
+    details.ascii-box pre {
+      margin: 0;
+      padding: 18px;
+      background: var(--surface-code);
+      color: #DCE5EE;
+      font-family: var(--font-mono);
+      font-size: 0.77rem;
+      line-height: 1.55;
+      overflow-x: auto;
+    }
+
+    /* Section 2: Tabbed Core Modules */
+    .tabs-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 22px;
+      padding-bottom: 0;
+    }
+
+    .tab-btn {
+      position: relative;
+      min-height: 42px;
+      padding: 9px 16px;
+      border: 1px solid transparent;
+      border-bottom: none;
+      border-radius: var(--radius-md) var(--radius-md) 0 0;
+      background: transparent;
+      color: var(--fg-muted);
+      font-size: 0.87rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: color var(--transition), background var(--transition);
+      margin-bottom: -1px;
+    }
+
+    .tab-btn:hover {
+      color: var(--fg);
+      background: var(--bg-subtle);
+    }
+
+    .tab-btn[aria-selected="true"] {
+      background: var(--surface);
+      color: var(--river);
+      font-weight: 600;
+      border-color: var(--border);
+      border-bottom: 2px solid var(--surface);
+    }
+
+    .tab-btn[aria-selected="true"]::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2.5px;
+      background: var(--river);
+      border-radius: var(--radius-md) var(--radius-md) 0 0;
+    }
+
+    .tab-code {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      opacity: 0.85;
+    }
+
+    .tab-all-btn {
+      margin-left: auto;
+    }
+
+    .module-stack {
+      display: grid;
+      gap: 20px;
+    }
+
+    .module-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 26px 28px;
+      box-shadow: var(--shadow-xs);
+    }
+
+    .module-panel[hidden] { display: none; }
+
+    .module-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .module-head h3 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 1.32rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--fg);
+    }
+
+    .module-index {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 700;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1.5px solid var(--river-border);
+      background: var(--river-soft);
+      color: var(--river);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .anatomy-grid {
+      display: grid;
+      gap: 18px;
+    }
+
+    .anatomy-row {
+      display: grid;
+      grid-template-columns: 165px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 760px) {
+      .module-panel { padding: 20px 18px; }
+      .anatomy-row { grid-template-columns: 1fr; gap: 6px; }
+    }
+
+    .anatomy-key {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--fg-muted);
+      padding-top: 3px;
+    }
+
+    .anatomy-val {
+      font-size: 0.94rem;
+      color: var(--fg-secondary);
+      min-width: 0;
+    }
+
+    .anatomy-val code {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      background: var(--bg-subtle);
+      color: var(--fg);
+      padding: 1.5px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      word-break: break-word;
+    }
+
+    .io-flow {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 11px 14px;
+      font-size: 0.88rem;
+      line-height: 1.55;
+    }
+
+    .io-sep {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--amber);
+    }
+
+    /* Prominent Academic Equation Box */
+    .equation-card {
+      margin: 10px 0 12px;
+      padding: 16px 20px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--teal);
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .equation-math {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--font-serif);
+      font-size: 1.15rem;
+      color: var(--fg);
+    }
+
+    .eq-lhs {
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+
+    .eq-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--river);
+      line-height: 1.25;
+    }
+
+    .eq-num {
+      padding: 0 8px 4px;
+      border-bottom: 1.5px solid var(--river);
+    }
+
+    .eq-den {
+      padding: 4px 8px 0;
+    }
+
+    .eq-cite {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--fg-muted);
+      letter-spacing: 0.04em;
+    }
+
+    /* Code Block */
+    .code-wrap {
+      margin-top: 10px;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: var(--surface-code);
+      border: 1px solid var(--border-strong);
+    }
+
+    .code-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: #9FB1C0;
+    }
+
+    .copy-btn {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #DCE5EE;
+      border-radius: 4px;
+      padding: 3px 10px;
+      font-size: 0.74rem;
+      cursor: pointer;
+      transition: background var(--transition), border-color var(--transition);
+    }
+
+    .copy-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.45);
+    }
+
+    .code-wrap pre {
+      margin: 0;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      line-height: 1.6;
+      color: #E6EDF3;
+    }
+
+    .rationale-note {
+      background: var(--moss-soft);
+      border: 1px solid var(--moss-border);
+      border-left: 3px solid var(--moss);
+      color: var(--fg);
+      border-radius: var(--radius-md);
+      padding: 13px 16px;
+      font-size: 0.92rem;
+      line-height: 1.6;
+    }
+
+    /* Section 3: Magic Numbers Table */
+    .table-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1 1 280px;
+      max-width: 440px;
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--fg-muted);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      min-height: 42px;
+      padding: 8px 14px 8px 40px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--fg);
+      font-size: 0.9rem;
+      transition: border-color var(--transition), box-shadow var(--transition);
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--river);
+      box-shadow: 0 0 0 3px var(--river-soft);
+    }
+
+    .count-indicator {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--fg-muted);
+      padding: 6px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .cat-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .cat-btn {
+      min-height: 36px;
+      padding: 5px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--fg-secondary);
+      font-size: 0.83rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+
+    .cat-btn:hover {
+      border-color: var(--river);
+      color: var(--river);
+    }
+
+    .cat-btn[aria-pressed="true"] {
+      background: var(--river);
+      border-color: var(--river);
+      color: #FFFFFF;
+    }
+
+    [data-theme="dark"] .cat-btn[aria-pressed="true"] {
+      color: #0E151B;
+      font-weight: 600;
+    }
+
+    .table-frame {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-xs);
+    }
+
+    .table-scroll { overflow-x: auto; }
+
+    table.atlas-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.88rem;
+    }
+
+    table.atlas-table thead th {
+      background: var(--bg-subtle);
+      color: var(--fg-muted);
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 14px 16px;
+      border-bottom: 1.5px solid var(--border);
+      white-space: nowrap;
+    }
+
+    table.atlas-table tbody td {
+      padding: 15px 16px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      color: var(--fg-secondary);
+      line-height: 1.55;
+    }
+
+    table.atlas-table tbody tr:last-child td { border-bottom: none; }
+    table.atlas-table tbody tr:hover { background: color-mix(in srgb, var(--bg-subtle) 65%, transparent); }
+    table.atlas-table tbody tr[hidden] { display: none; }
+
+    table.atlas-table td code {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      background: var(--bg-subtle);
+      color: var(--fg);
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+
+    .param-val {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      font-size: 0.83rem;
+      color: var(--teal);
+      white-space: nowrap;
+    }
+
+    /* Clean Editorial Impact Cells (No pill blobs!) */
+    .impact-text {
+      display: block;
+      padding-left: 11px;
+      border-left: 2px solid var(--border);
+      color: var(--fg-secondary);
+    }
+
+    .impact-text.is-up { border-left-color: var(--amber); }
+    .impact-text.is-down { border-left-color: var(--river); }
+
+    .impact-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      margin-right: 6px;
+      vertical-align: 1px;
+    }
+
+    .impact-dot.up { background: var(--amber); }
+    .impact-dot.down { background: var(--river); }
+
+    /* Section 4: Research Checklist */
+    .study-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .study-bar-label {
+      font-family: var(--font-mono);
+      font-size: 0.83rem;
+      font-weight: 600;
+      color: var(--fg);
+      white-space: nowrap;
+    }
+
+    .study-track {
+      flex: 1 1 220px;
+      height: 8px;
+      background: var(--bg-subtle);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .study-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--river), var(--teal));
+      border-radius: 999px;
+      transition: width 260ms ease;
+    }
+
+    .topic-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .topic-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      display: flex;
+      align-items: flex-start;
+      gap: 15px;
+      cursor: pointer;
+      transition: border-color var(--transition), background var(--transition);
+    }
+
+    .topic-card:hover {
+      border-color: var(--river-border);
+      background: var(--surface-elevated);
+    }
+
+    .topic-card.checked {
+      background: var(--moss-soft);
+      border-color: var(--moss-border);
+    }
+
+    .topic-checkbox {
+      width: 20px;
+      height: 20px;
+      margin-top: 3px;
+      accent-color: var(--moss);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .topic-rank {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--amber);
+      display: inline-block;
+      margin-bottom: 4px;
+    }
+
+    .topic-card h3 {
+      margin: 0 0 6px;
+      font-family: var(--font-serif);
+      font-size: 1.08rem;
+      font-weight: 600;
+      color: var(--fg);
+      line-height: 1.35;
+    }
+
+    .topic-card.checked h3 {
+      text-decoration: line-through;
+      opacity: 0.78;
+    }
+
+    .topic-card p {
+      margin: 0;
+      font-size: 0.91rem;
+      color: var(--fg-secondary);
+    }
+
+    .topic-card code {
+      font-family: var(--font-mono);
+      font-size: 0.81rem;
+      background: var(--bg-subtle);
+      padding: 1px 5px;
+      border-radius: 3px;
+      color: var(--fg);
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding-top: 22px;
+      font-size: 0.82rem;
+      color: var(--fg-muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-family: var(--font-mono);
+    }
+
+    /* Print / PDF Styles */
+    @media print {
+      .reading-progress, .topbar, .tabs-bar, .table-toolbar, .cat-bar, .copy-btn, .study-bar button, details.ascii-box {
+        display: none !important;
+      }
+      body { background: #FFFFFF; color: #111111; font-size: 11pt; }
+      .container { max-width: 100%; padding: 0; }
+      .hero, .diagram-frame, .module-panel, .table-frame, .topic-card {
+        box-shadow: none;
+        border-color: #D0D0D0;
+        break-inside: avoid;
+      }
+      .module-panel[hidden], table.atlas-table tbody tr[hidden] {
+        display: revert !important;
+      }
+      .diagram-svg { min-width: 0; width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <!-- Reading Progress Bar -->
+  <div class="reading-progress" aria-hidden="true">
+    <div class="reading-progress-fill" id="readingProgress"></div>
+  </div>
+
+  <!-- Top Editorial Navigation -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="compass-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
+          </svg>
+        </div>
+        <div>
+          <span class="brand-title">ChangeDetectionGIS</span>
+          <span class="brand-meta">Editorial Atlas · Core Study</span>
+        </div>
+      </div>
+
+      <nav class="nav-links" id="topNav" aria-label="Điều hướng tài liệu">
+        <a href="#sec-flow" data-spy="sec-flow">1. Data Flow</a>
+        <a href="#sec-anatomy" data-spy="sec-anatomy">2. Giải phẫu 4 Module</a>
+        <a href="#sec-magic" data-spy="sec-magic">3. Magic Numbers (26)</a>
+        <a href="#sec-research" data-spy="sec-research">4. 7 Từ khóa</a>
+      </nav>
+
+      <div class="topbar-actions">
+        <button class="action-btn" id="themeToggle" type="button" aria-label="Chuyển chế độ Sáng / Tối">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          <span id="themeLabel">Bản đồ đêm</span>
+        </button>
+        <button class="action-btn" type="button" onclick="window.print()" aria-label="In hoặc xuất PDF">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>
+          In / PDF
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="container">
+    <!-- GIS Editorial Hero with Graticule & Topographic Contours -->
+    <header class="hero">
+      <svg class="hero-bg-svg" viewBox="0 0 1120 340" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <!-- Graticule (Lat/Lon Grid) -->
+        <g stroke="var(--graticule)" stroke-width="1" fill="none">
+          <line x1="0" y1="68" x2="1120" y2="68" stroke-dasharray="4 6"/>
+          <line x1="0" y1="136" x2="1120" y2="136" stroke-dasharray="4 6"/>
+          <line x1="0" y1="204" x2="1120" y2="204" stroke-dasharray="4 6"/>
+          <line x1="0" y1="272" x2="1120" y2="272" stroke-dasharray="4 6"/>
+          <line x1="160" y1="0" x2="160" y2="340" stroke-dasharray="4 6"/>
+          <line x1="360" y1="0" x2="360" y2="340" stroke-dasharray="4 6"/>
+          <line x1="560" y1="0" x2="560" y2="340" stroke-dasharray="4 6"/>
+          <line x1="760" y1="0" x2="760" y2="340" stroke-dasharray="4 6"/>
+          <line x1="960" y1="0" x2="960" y2="340" stroke-dasharray="4 6"/>
+        </g>
+        <!-- Subtle Topographic Contour Curves (Right side) -->
+        <g stroke="var(--contour)" stroke-width="1.4" fill="none">
+          <path d="M 730 -20 C 790 60, 740 140, 820 210 C 900 280, 990 250, 1140 310"/>
+          <path d="M 785 -20 C 845 55, 795 130, 875 190 C 950 245, 1030 215, 1140 265"/>
+          <path d="M 845 -20 C 895 45, 855 115, 930 165 C 995 208, 1060 185, 1140 220"/>
+          <path d="M 910 -20 C 950 38, 920 95, 985 135 C 1035 166, 1085 152, 1140 175"/>
+          <path d="M 980 -10 C 1015 35, 1005 80, 1055 105 C 1090 122, 1115 115, 1140 125"/>
+        </g>
+        <!-- Crosshair ticks -->
+        <g stroke="var(--graticule)" stroke-width="1.2">
+          <path d="M 754 68 h 12 M 760 62 v 12"/>
+          <path d="M 954 136 h 12 M 960 130 v 12"/>
+          <path d="M 554 204 h 12 M 560 198 v 12"/>
+        </g>
+      </svg>
+
+      <div class="hero-content">
+        <div class="hero-top-meta">
+          <span>Monograph · Hanoi Urban Surface Water &amp; Riparian Population</span>
+          <span class="hero-coord">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2v20M2 12h20"/></svg>
+            20.98°–21.18°N · 105.75°–105.96°E
+          </span>
+        </div>
+
+        <h1>Tài Liệu Nghiên Cứu Lõi — ChangeDetectionGIS</h1>
+        <p class="hero-subtitle">
+          Tài liệu ôn tập bảo vệ đồ án/khóa luận, tập trung vào luồng dữ liệu không gian, thuật toán viễn thám lõi, kiểm thử PostGIS, các hằng số nhạy cảm và kiến thức nền tảng — đối chiếu trực tiếp từ codebase.
+        </p>
+
+        <!-- Map Legend KPI Strip -->
+        <div class="legend-strip" role="list" aria-label="Thông số tóm tắt hệ thống">
+          <div class="legend-item" role="listitem">
+            <div class="legend-label"><span class="legend-swatch" style="background:var(--river)"></span>Chuỗi thời gian</div>
+            <div class="legend-val">2016 → 2024 (5 mốc)</div>
+          </div>
+          <div class="legend-item" role="listitem">
+            <div class="legend-label"><span class="legend-swatch" style="background:var(--teal)"></span>Kiến trúc đa CRS</div>
+            <div class="legend-val">4326 · 32648 · 54009</div>
+          </div>
+          <div class="legend-item" role="listitem">
+            <div class="legend-label"><span class="legend-swatch" style="background:var(--amber)"></span>Thuật toán lõi</div>
+            <div class="legend-val">MNDWI + Otsu + Buffer 500m</div>
+          </div>
+          <div class="legend-item" role="listitem">
+            <div class="legend-label"><span class="legend-swatch" style="background:var(--moss)"></span>Phân phối WebGIS</div>
+            <div class="legend-val">In-DB ST_AsGeoJSON &lt; 50ms</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- SECTION 1: DUAL-BRANCH SVG DATA FLOW -->
+    <section id="sec-flow" class="atlas-section">
+      <div class="section-head">
+        <div>
+          <span class="section-kicker">Phần 01 / 04 · Kiến trúc dữ liệu</span>
+          <h2>Sơ đồ luồng dữ liệu đầu-cuối (Data Flow)</h2>
+          <p class="section-desc">Hai nhánh xử lý song song (Sentinel-2 L2A &amp; GHSL GHS-POP) hợp nhất tại tầng kiểm thử QA / PostGIS trước khi phân phối qua FastAPI và MapLibre GL JS.</p>
+        </div>
+        <div class="crs-legend" aria-label="Chú giải hệ quy chiếu">
+          <span class="crs-tag crs-32648">EPSG:32648 · Mét (UTM 48N)</span>
+          <span class="crs-tag crs-4326">EPSG:4326 · Lưu trữ / Web</span>
+          <span class="crs-tag crs-54009">ESRI:54009 · Mollweide</span>
+        </div>
+      </div>
+
+      <div class="diagram-frame">
+        <svg class="diagram-svg" viewBox="0 0 1080 650" role="img" aria-label="Sơ đồ luồng dữ liệu hai nhánh Sentinel-2 L2A và GHSL GHS-POP hợp nhất vào PostGIS rồi hiển thị lên MapLibre GL JS">
+          <defs>
+            <marker id="arr-river" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--river)"/>
+            </marker>
+            <marker id="arr-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--amber)"/>
+            </marker>
+            <marker id="arr-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--teal)"/>
+            </marker>
+          </defs>
+
+          <!-- Branch Lane Backgrounds -->
+          <rect x="14" y="12" width="510" height="414" rx="10" fill="var(--river-soft)" stroke="var(--river-border)" stroke-dasharray="5 5" opacity="0.55"/>
+          <text x="30" y="34" font-family="var(--font-mono)" font-size="11" font-weight="600" fill="var(--river)" letter-spacing="0.06em">NHÁNH A · MẶT NƯỚC ĐÔ THỊ (SENTINEL-2 + JRC)</text>
+
+          <rect x="556" y="12" width="510" height="414" rx="10" fill="var(--amber-soft)" stroke="var(--amber-border)" stroke-dasharray="5 5" opacity="0.55"/>
+          <text x="572" y="34" font-family="var(--font-mono)" font-size="11" font-weight="600" fill="var(--amber)" letter-spacing="0.06em">NHÁNH B · DÂN SỐ VEN NƯỚC (GHSL + BUFFER 500M)</text>
+
+          <!-- LEFT NODE 1: Sentinel-2 Source -->
+          <rect x="30" y="48" width="478" height="76" rx="8" fill="var(--surface)" stroke="var(--river)" stroke-width="1.5"/>
+          <text x="46" y="70" font-family="var(--font-sans)" font-size="13.5" font-weight="700" fill="var(--fg)">Sentinel-2 L2A (Planetary Computer STAC, COG)</text>
+          <rect x="410" y="55" width="84" height="20" rx="4" fill="var(--teal-soft)" stroke="var(--teal-border)"/>
+          <text x="452" y="69" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" font-weight="600" fill="var(--teal)">EPSG:32648</text>
+          <text x="46" y="92" font-family="var(--font-mono)" font-size="11" fill="var(--fg-secondary)">B03 (10m), B11 (20m), SCL (20m) + contracts/aoi.geojson (4326→32648)</text>
+          <text x="46" y="110" font-family="var(--font-sans)" font-size="11.5" fill="var(--fg-muted)">fetch_stac.py: Cắt cửa sổ COG mùa khô (01-01..04-30), mây ≤ 40%, phủ sạch ≥ 98%</text>
+
+          <!-- Arrow L1 -> L2 -->
+          <line x1="269" y1="124" x2="269" y2="152" stroke="var(--river)" stroke-width="1.8" marker-end="url(#arr-river)"/>
+
+          <!-- LEFT NODE 2: Preprocess & MNDWI/Otsu -->
+          <rect x="30" y="155" width="478" height="104" rx="8" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.3"/>
+          <rect x="30" y="155" width="5" height="104" rx="2" fill="var(--river)"/>
+          <text x="46" y="177" font-family="var(--font-sans)" font-size="13.5" font-weight="700" fill="var(--fg)">1. Tiền xử lý &amp; Phân ngưỡng MNDWI / Otsu</text>
+          <rect x="410" y="162" width="84" height="20" rx="4" fill="var(--teal-soft)" stroke="var(--teal-border)"/>
+          <text x="452" y="176" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" font-weight="600" fill="var(--teal)">10m · 32648</text>
+          <text x="46" y="198" font-family="var(--font-sans)" font-size="11.5" fill="var(--fg-secondary)">preprocess.py: B11 (bilinear) &amp; SCL (nearest)→10m; PB04.00 (-1000); mask SCL→NaN</text>
+          <text x="46" y="216" font-family="var(--font-sans)" font-size="11.5" fill="var(--fg-secondary)">mndwi_otsu.py: nanmedian theo năm; Otsu cửa sổ [-0.30, 0.60], kẹp [0.00, 0.15]</text>
+          <text x="46" y="242" font-family="var(--font-mono)" font-size="9.5" fill="var(--river)">→ composite/mndwi_{yr}.tif (float32) &amp; water_mask_{yr}.tif (uint8: 1/0/255)</text>
+
+          <!-- Arrow L2 -> L3 -->
+          <line x1="269" y1="259" x2="269" y2="287" stroke="var(--river)" stroke-width="1.8" marker-end="url(#arr-river)"/>
+
+          <!-- LEFT NODE 3: Vectorize & JRC -->
+          <rect x="30" y="290" width="478" height="122" rx="8" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.3"/>
+          <rect x="30" y="290" width="5" height="122" rx="2" fill="var(--river)"/>
+          <text x="46" y="312" font-family="var(--font-sans)" font-size="13.5" font-weight="700" fill="var(--fg)">2. Vector hóa, Biến động &amp; Đối chứng JRC</text>
+          <rect x="394" y="297" width="100" height="20" rx="4" fill="var(--river-soft)" stroke="var(--river-border)"/>
+          <text x="444" y="311" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" font-weight="600" fill="var(--river)">32648 → 4326</text>
+          <text x="46" y="334" font-family="var(--font-sans)" font-size="11.5" fill="var(--fg-secondary)">vectorize.py: Opening+Closing 3×3; lọc ≥ 50 px (0.005 km²); diff baseline 2016</text>
+          <text x="46" y="352" font-family="var(--font-sans)" font-size="11.5" fill="var(--fg-secondary)">4-connected polygonize → đo diện tích (32648) → 4326 → simplify(0.0001°)</text>
+          <text x="46" y="370" font-family="var(--font-sans)" font-size="11.5" fill="var(--fg-secondary)">validate_jrc.py: JRC GSW (30m)→10m nearest; IoU (yr ≤ 2020, null 2022/2024)</text>
+          <text x="46" y="396" font-family="var(--font-mono)" font-size="9.5" fill="var(--river)">→ data/processed/water_{yr}.geojson + water_change_metrics.json + jrc_summary</text>
+
+          <!-- RIGHT NODE 1: GHSL Source -->
+          <rect x="572" y="48" width="478" height="76" rx="8" fill="var(--surface)" stroke="var(--amber)" stroke-width="1.5"/>
+          <text x="588" y="70" font-family="var(--font-sans)" font-size="13.5" font-weight="700" fill="var(--fg)">GHSL GHS-POP R2023A (EC JRC, 100m GeoTIFF)</text>
+          <rect x="946" y="55" width="90" height="20" rx="4" fill="var(--amber-soft)" stroke="var(--amber-border)"/>
+          <text x="991" y="69" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" font-weight="600" fill="var(--amber)">ESRI:54009</text>
+          <text x="588" y="92" font-family="var(--font-mono)" font-size="11" fill="var(--fg-secondary)">Epochs chuẩn 5 năm: 2015, 2020, 2025 | World Mollweide (Equal-Area)</text>
+          <text x="588" y="110" font-family="var(--font-sans)" font-size="11.5" fill="var(--fg-muted)">Dữ liệu đếm dân số nguyên bản 100m (NoData gốc -200.0 → chuẩn hóa -1.0)</text>
+
+          <!-- Arrow R1 -> R2 -->
+          <line x1="811" y1="124" x2="811" y2="152" stroke="var(--amber)" stroke-width="1.8" marker-end="url(#arr-amber)"/>
+
+          <!-- RIGHT NODE 2: Clip, Mass-preserving reproject & Interpolate -->
+          <rect x="572" y="155" width="478" height="104" rx="8" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.3"/>
+          <rect x="572" y="155" width="5" height="104" rx="2" fill="var(--amber)"/>
+          <text x="588" y="177" font-family="var(--font-sans)" font-size="13.5" font-weight="700" fill="var(--fg)">3a. Tái chiếu bảo toàn dân số &amp; Nội suy chuỗi năm</text>
+          <rect x="936" y="162" width="100" height="20" rx="4" fill="var(--teal-soft)" stroke="var(--teal-border)"/>
+          <text x="986" y="176" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" font-weight="600" fill="var(--teal)">54009 → 32648</text>
+          <text x="588" y="198" font-family="var(--font-sans)" font-size="11.5" fill="var(--fg-secondary)">clip_population.py: Cắt pad 300m → bilinear sang lưới 100m 32648 (snap 500m)</text>
+          <text x="588" y="216" font-family="var(--font-sans)" font-size="11.5" fill="var(--fg-secondary)">Nhân chuẩn hóa (total_native / total_reproj) → nội suy tuyến tính 2016..2024</text>
+          <text x="588" y="242" font-family="var(--font-mono)" font-size="9.5" fill="var(--amber)">→ data/raw/ghsl/pop_100m_{yr}.tif (float32, 100m, EPSG:32648, NoData=-1.0)</text>
+
+          <!-- Arrow R2 -> R3 -->
+          <line x1="811" y1="259" x2="811" y2="287" stroke="var(--amber)" stroke-width="1.8" marker-end="url(#arr-amber)"/>
+
+          <!-- Cross-branch feed: water_{yr}.geojson -> spatial_overlay -->
+          <path d="M 508 351 L 569 351" stroke="var(--teal)" stroke-width="1.8" stroke-dasharray="4 3" fill="none" marker-end="url(#arr-teal)"/>
+          <rect x="515" y="329" width="48" height="17" rx="3" fill="var(--surface)" stroke="var(--teal-border)"/>
+          <text x="539" y="341" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" font-weight="600" fill="var(--teal)">water</text>
+
+          <!-- RIGHT NODE 3: Buffer 500m & 250m Grid -->
+          <rect x="572" y="290" width="478" height="122" rx="8" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.3"/>
+          <rect x="572" y="290" width="5" height="122" rx="2" fill="var(--amber)"/>
+          <text x="588" y="312" font-family="var(--font-sans)" font-size="13.5" font-weight="700" fill="var(--fg)">3b. Chồng lớp Buffer 500m &amp; Gộp lưới 250m</text>
+          <rect x="936" y="297" width="100" height="20" rx="4" fill="var(--river-soft)" stroke="var(--river-border)"/>
+          <text x="986" y="311" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" font-weight="600" fill="var(--river)">32648 → 4326</text>
+          <text x="588" y="334" font-family="var(--font-sans)" font-size="11.5" fill="var(--fg-secondary)">spatial_overlay.py: Hợp nhất stable+gain → buffer 500m → cắt AOI → rasterio.mask</text>
+          <text x="588" y="352" font-family="var(--font-sans)" font-size="11.5" fill="var(--fg-secondary)">grid_to_geojson.py: Gộp 100m→50m→250m; lọc ≥ 5 người/ô; tính cự ly tới nước</text>
+          <text x="588" y="370" font-family="var(--font-sans)" font-size="11.5" fill="var(--fg-secondary)">build_timeseries.py: Hợp nhất chỉ số nước + JRC + dân số theo chuỗi năm</text>
+          <text x="588" y="396" font-family="var(--font-mono)" font-size="9.5" fill="var(--amber)">→ pop_{yr}.geojson + timeseries_summary.json + raw/ghsl/water_buffer_500m</text>
+
+          <!-- CONVERGENCE ARROWS TO STAGE 4 -->
+          <path d="M 269 412 L 269 440 L 540 440 L 540 456" stroke="var(--river)" stroke-width="1.8" fill="none" marker-end="url(#arr-teal)"/>
+          <path d="M 811 412 L 811 440 L 540 440" stroke="var(--amber)" stroke-width="1.8" fill="none"/>
+
+          <!-- STAGE 4: QA & POSTGIS -->
+          <rect x="30" y="459" width="1020" height="82" rx="8" fill="var(--surface)" stroke="var(--teal)" stroke-width="1.6"/>
+          <rect x="30" y="459" width="6" height="82" rx="2" fill="var(--teal)"/>
+          <text x="48" y="481" font-family="var(--font-sans)" font-size="14" font-weight="700" fill="var(--fg)">4. Kiểm thử QA 4 lớp &amp; Nạp PostGIS — validate_outputs.py → services/api/scripts/seed.py</text>
+          <rect x="912" y="466" width="124" height="20" rx="4" fill="var(--river-soft)" stroke="var(--river-border)"/>
+          <text x="974" y="480" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" font-weight="600" fill="var(--river)">GEOMETRY(4326)</text>
+          <text x="48" y="503" font-family="var(--font-sans)" font-size="11.8" fill="var(--fg-secondary)">validate_outputs.py: JSON Schema Draft 2020-12, unique ID, bbox Hà Nội, giới hạn dung lượng &amp; sai số ≤ 0.02 km² → handover_for_B_processed.zip</text>
+          <text x="48" y="524" font-family="var(--font-mono)" font-size="10.8" fill="var(--teal)">seed.py: 1 transaction UPSERT (chunk 500) → ST_Multi(ST_CollectionExtract(ST_MakeValid(geom), 3)) → ANALYZE (GiST &amp; B-tree)</text>
+
+          <!-- Arrow 4 -> 5 -->
+          <line x1="540" y1="541" x2="540" y2="564" stroke="var(--teal)" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+
+          <!-- STAGE 5: FASTAPI & MAPLIBRE -->
+          <rect x="30" y="567" width="1020" height="72" rx="8" fill="var(--surface-elevated)" stroke="var(--river)" stroke-width="1.6"/>
+          <rect x="30" y="567" width="6" height="72" rx="2" fill="var(--river)"/>
+          <text x="48" y="589" font-family="var(--font-sans)" font-size="14" font-weight="700" fill="var(--fg)">5. Truy vấn In-DB &amp; Hiển thị WebGIS — FastAPI (services/api/app/) → MapLibre GL JS (apps/web/src/)</text>
+          <rect x="904" y="574" width="132" height="20" rx="4" fill="var(--moss-soft)" stroke="var(--moss-border)"/>
+          <text x="970" y="588" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" font-weight="600" fill="var(--moss)">GZip · 60 FPS</text>
+          <text x="48" y="611" font-family="var(--font-sans)" font-size="11.8" fill="var(--fg-secondary)">FastAPI (_common.py): Xuất GeoJSON trực tiếp trong PostgreSQL (ST_AsGeoJSON(geom, 6) + json_build_object + json_agg) → GZip (≥ 1024 B)</text>
+          <text x="48" y="629" font-family="var(--font-sans)" font-size="11" fill="var(--fg-muted)">MapLibre GL JS (client.ts / MapCanvas.tsx): Preload 5 năm × 2 lớp vào JS Map; setData() 1 lần/năm; lọc only_buffer trên GPU bằng map.setFilter(); cross-fade opacity.</text>
+        </svg>
+
+        <div class="diagram-caption">
+          <span>Hình 1.1 — Kiến trúc đường ống xử lý đa cảm biến và truyền tải không gian của ChangeDetectionGIS.</span>
+          <span>Đầu ra PostGIS: <code>water_polygons</code> · <code>population_grids</code> · <code>timeseries_metrics</code></span>
+        </div>
+      </div>
+
+      <details class="ascii-box">
+        <summary>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          Mở sơ đồ dạng text/ASCII gốc (để copy vào báo cáo hoặc slide)
+        </summary>
+        <pre>[NGUỒN DỮ LIỆU ĐẦU VÀO]
+  ├── Sentinel-2 L2A (Planetary Computer STAC, COG)        ├── GHSL GHS-POP R2023A (EC JRC, 100m GeoTIFF)
+  │   B03 (10m), B11 (20m), SCL (20m) | EPSG:32648         │   Epochs: 2015, 2020, 2025 | ESRI:54009 (Mollweide)
+  │   + contracts/aoi.geojson (EPSG:4326 -&gt; EPSG:32648)    │
+  ▼                                                        ▼
+[1. THU THẬP &amp; TIỀN XỬ LÝ RASTER — services/gis-pipeline/src/water/]
+  fetch_stac.py: Cắt cửa sổ COG theo AOI (mùa khô 01-01..04-30, mây &lt;= 40%, phủ sạch &gt;= 98%)
+    -&gt; data/raw/sentinel2/{yr}/{scene}/{B03,B11,SCL}.tif (uint16/uint8, EPSG:32648)
+  preprocess.py: Resample B11 (bilinear) &amp; SCL (nearest) về 10m; trừ PB04.00 offset (-1000);
+                 mask SCL mây/bóng -&gt; NaN; tính MNDWI từng cảnh &amp; lấy nanmedian theo năm
+    -&gt; composite/mndwi_{yr}.tif (float32, 10m, EPSG:32648, NoData=NaN)
+  mndwi_otsu.py: Otsu trên cửa sổ [-0.30, 0.60], kẹp [0.00, 0.15]
+    -&gt; composite/water_mask_{yr}.tif (uint8: 1=nước, 0=đất, 255=NoData, 10m, EPSG:32648)
+  ▼
+[2. VECTOR HÓA, BIẾN ĐỘNG &amp; ĐỐI CHỨNG JRC]
+  vectorize.py: Opening+Closing 3x3 + lọc &gt;= 50 px (0.005 km²); so sánh baseline 2016 (stable/gain/loss);
+                polygonize 4-connected -&gt; tính area_km2, perimeter_km, mean_mndwi trên EPSG:32648
+                -&gt; tái chiếu 1 lần sang EPSG:4326 -&gt; simplify(0.0001°).make_valid() -&gt; làm tròn 6 chữ số
+    -&gt; data/processed/water_{yr}.geojson (EPSG:4326) + water_change_metrics.json
+  validate_jrc.py: Tải JRC GSW (30m, EPSG:4326) -&gt; resample nearest về lưới 10m EPSG:32648
+    -&gt; data/processed/jrc_validation_summary.json (IoU chính thức cho yr &lt;= 2020, null cho 2022/2024)
+  ▼                                                        ▼
+[3. DÂN SỐ GHSL, NỘI SUY &amp; CHỒNG LỚP BUFFER 500m — services/gis-pipeline/src/population/]
+  clip_population.py: Cắt pad 300m -&gt; tái chiếu bilinear sang lưới 100m EPSG:32648 (snap 500m)
+                      + chuẩn hóa bảo toàn tổng dân số -&gt; nội suy tuyến tính ra 2016..2024
+    -&gt; data/raw/ghsl/pop_100m_{yr}.tif (float32, 100m, EPSG:32648, NoData=-1.0)
+  spatial_overlay.py: Hợp nhất mặt nước hoạt động (stable + gain) -&gt; buffer 500m (EPSG:32648)
+                      -&gt; cắt AOI -&gt; rasterio.mask trên pop_100m_{yr}.tif
+    -&gt; data/processed/pop_overlay_metrics.json + data/raw/ghsl/water_buffer_500m_{yr}.geojson (EPSG:4326)
+  grid_to_geojson.py: Gộp bảo toàn 100m -&gt; 50m -&gt; 250m; lọc &gt;= 5 người/ô; tính khoảng cách tâm ô tới nước
+                      (EPSG:32648) -&gt; tái chiếu EPSG:4326 -&gt; data/processed/pop_{yr}.geojson
+  build_timeseries.py -&gt; data/processed/timeseries_summary.json (EPSG:4326 / metric EPSG:32648)
+  ▼
+[4. KIỂM THỬ QA &amp; NẠP POSTGIS — validate_outputs.py -&gt; services/api/scripts/seed.py]
+  validate_outputs.py: Kiểm tra 4 lớp (JSON Schema Draft 2020-12, unique ID, valid Polygon/MultiPolygon
+                       trong bbox Hà Nội EPSG:4326, giới hạn dung lượng &amp; sai số &lt;= 0.02 km²)
+    -&gt; data/handover_for_B_processed.zip
+  seed.py: Validate in-memory -&gt; 1 transaction duy nhất: xóa bản ghi thừa + UPSERT (chunk 500)
+           -&gt; ST_Force2D(ST_SetSRID(ST_GeomFromGeoJSON(...), 4326))
+           -&gt; sửa hình học lỗi bằng ST_Multi(ST_CollectionExtract(ST_MakeValid(geom), 3)) -&gt; ANALYZE
+    -&gt; PostGIS: water_polygons, population_grids (GEOMETRY(4326) + GiST &amp; B-tree), timeseries_metrics
+  ▼
+[5. TRUY VẤN API &amp; HIỂN THỊ WEBGIS — services/api/app/ -&gt; apps/web/src/]
+  FastAPI (layers.py / _common.py): Xuất GeoJSON trực tiếp trong PostgreSQL
+    (ST_AsGeoJSON(geom, 6) + json_build_object + json_agg) -&gt; GZip (&gt;= 1024 B) -&gt; HTTP JSON (EPSG:4326)
+  MapLibre GL JS (client.ts / MapCanvas.tsx): Preload 5 năm x 2 lớp vào JS Map; setData() 1 lần/năm;
+    lọc only_buffer trên GPU bằng map.setFilter(); chuyển năm 60 FPS bằng cross-fade opacity.</pre>
+      </details>
+    </section>
+
+    <!-- SECTION 2: TABBED 4 CORE MODULES -->
+    <section id="sec-anatomy" class="atlas-section">
+      <div class="section-head">
+        <div>
+          <span class="section-kicker">Phần 02 / 04 · Giải phẫu thuật toán</span>
+          <h2>Giải phẫu 4 hàm / module cốt lõi nhất</h2>
+          <p class="section-desc">Chuyển nhanh từng bước bằng thanh Tab bên dưới, hoặc chọn "Xem tất cả" để đọc liền mạch và in ấn.</p>
+        </div>
+      </div>
+
+      <div class="tabs-bar" role="tablist" aria-label="Chọn module cốt lõi">
+        <button class="tab-btn" role="tab" id="tab-a" aria-controls="panel-a" aria-selected="true" data-tab="a" type="button">
+          <span class="tab-code">(a)</span> MNDWI + Otsu
+        </button>
+        <button class="tab-btn" role="tab" id="tab-b" aria-controls="panel-b" aria-selected="false" data-tab="b" type="button">
+          <span class="tab-code">(b)</span> Vector hóa + JRC
+        </button>
+        <button class="tab-btn" role="tab" id="tab-c" aria-controls="panel-c" aria-selected="false" data-tab="c" type="button">
+          <span class="tab-code">(c)</span> GHSL + Buffer 500m
+        </button>
+        <button class="tab-btn" role="tab" id="tab-d" aria-controls="panel-d" aria-selected="false" data-tab="d" type="button">
+          <span class="tab-code">(d)</span> Schema &amp; PostGIS
+        </button>
+        <button class="tab-btn tab-all-btn" role="tab" id="tab-all" aria-controls="panel-a panel-b panel-c panel-d" aria-selected="false" data-tab="all" type="button">
+          Xem tất cả (4)
+        </button>
+      </div>
+
+      <div class="module-stack">
+        <!-- Module (a) -->
+        <article class="module-panel" id="panel-a" role="tabpanel" aria-labelledby="tab-a" data-mod="a">
+          <div class="module-head">
+            <h3><span class="module-index">a</span> Tính MNDWI + phân ngưỡng Otsu</h3>
+            <span class="crs-tag crs-32648">EPSG:32648 · 10m</span>
+          </div>
+          <div class="anatomy-grid">
+            <div class="anatomy-row">
+              <div class="anatomy-key">1. Tên file &amp; hàm</div>
+              <div class="anatomy-val">
+                <code>services/gis-pipeline/src/water/preprocess.py</code> (<code>apply_pb0400_offset</code>, <code>mask_clouds_scl</code>, <code>load_and_preprocess_scene</code>, <code>compute_median_composite</code>) và <code>services/gis-pipeline/src/water/mndwi_otsu.py</code> (<code>compute_mndwi</code>, <code>threshold_otsu_water</code>, <code>run_mndwi_otsu_for_year</code>).
+              </div>
+            </div>
+            <div class="anatomy-row">
+              <div class="anatomy-key">2. Input → Output</div>
+              <div class="anatomy-val">
+                <div class="io-flow">
+                  <span>Per-scene <code>B03.tif</code> (10m), <code>B11.tif</code> (20m), <code>SCL.tif</code> (20m) (<code>uint16</code>/<code>uint8</code>, <span class="crs-tag crs-32648">EPSG:32648</span>)</span>
+                  <span class="io-sep">→</span>
+                  <span>trung gian <code>composite/mndwi_{yr}.tif</code> (<code>float32</code>, 10m, <code>EPSG:32648</code>, <code>NoData=NaN</code>)</span>
+                  <span class="io-sep">→</span>
+                  <span>đầu ra <code>composite/water_mask_{yr}.tif</code> (<code>uint8</code>: <code>1</code>=nước, <code>0</code>=đất, <code>255</code>=NoData, 10m, <code>EPSG:32648</code>) + <code>mndwi_stats_{yr}.json</code></span>
+                </div>
+              </div>
+            </div>
+            <div class="anatomy-row">
+              <div class="anatomy-key">3. Công thức / Lõi</div>
+              <div class="anatomy-val">
+                Thư viện: <code>numpy</code> và phân ngưỡng động <code>skimage.filters.threshold_otsu</code>
+                <div class="equation-card">
+                  <div class="equation-math">
+                    <span class="eq-lhs">MNDWI =</span>
+                    <span class="eq-frac">
+                      <span class="eq-num">B03 − B11</span>
+                      <span class="eq-den">B03 + B11</span>
+                    </span>
+                  </div>
+                  <span class="eq-cite">Xu (2006) · Green (10m) vs SWIR-1 (20m→10m)</span>
+                </div>
+                <div class="code-wrap">
+                  <div class="code-head">
+                    <span>services/gis-pipeline/src/water/mndwi_otsu.py</span>
+                    <button class="copy-btn" type="button" data-copy>Copy</button>
+                  </div>
+                  <pre><code>mndwi = np.where((denom &gt; 0) &amp; np.isfinite(denom), (g - s) / denom, np.nan)
+raw_otsu = float(threshold_otsu(window_pixels))
+clamped_otsu = float(np.clip(raw_otsu, clamp_min, clamp_max))</code></pre>
+                </div>
+              </div>
+            </div>
+            <div class="anatomy-row">
+              <div class="anatomy-key">4. Lý do kỹ thuật</div>
+              <div class="anatomy-val">
+                <div class="rationale-note">
+                  Trừ offset PB 04.00 (<code>-1000</code> từ <code>2022-01-25</code>) đồng bộ phản xạ chuỗi 2016–2024; lấy trung vị (<code>np.nanmedian</code>) triệt đường ghép mây sót; giới hạn cửa sổ Otsu <code>[-0.30, 0.60]</code> và kẹp <code>[0.00, 0.15]</code> ngăn bóng nhà cao tầng (MNDWI âm) hoặc nước đục làm lệch ngưỡng khỏi ranh giới vật lý đất–nước.
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Module (b) -->
+        <article class="module-panel" id="panel-b" role="tabpanel" aria-labelledby="tab-b" data-mod="b" hidden>
+          <div class="module-head">
+            <h3><span class="module-index">b</span> Vector hóa đa giác mặt nước + đối chứng độ chính xác với JRC</h3>
+            <div class="crs-legend"><span class="crs-tag crs-32648">EPSG:32648</span><span class="crs-tag crs-4326">EPSG:4326</span></div>
+          </div>
+          <div class="anatomy-grid">
+            <div class="anatomy-row">
+              <div class="anatomy-key">1. Tên file &amp; hàm</div>
+              <div class="anatomy-val">
+                <code>services/gis-pipeline/src/water/vectorize.py</code> (<code>clean_binary_water_mask</code>, <code>classify_water_change_masks</code>, <code>_compute_zonal_mean_mndwi</code>, <code>vectorize_water_mask</code>) và <code>services/gis-pipeline/src/water/validate_jrc.py</code> (<code>compute_iou</code>, <code>compute_validation_metrics</code>, <code>fetch_and_align_jrc_rasters</code>, <code>run_jrc_validation</code>).
+              </div>
+            </div>
+            <div class="anatomy-row">
+              <div class="anatomy-key">2. Input → Output</div>
+              <div class="anatomy-val">
+                <div class="io-flow">
+                  <span><code>water_mask_{yr}.tif</code> + baseline <code>water_mask_2016.tif</code> + <code>mndwi_{yr}.tif</code> (10m, <span class="crs-tag crs-32648">EPSG:32648</span>)</span>
+                  <span class="io-sep">→</span>
+                  <span><code>data/processed/water_{yr}.geojson</code> (<span class="crs-tag crs-4326">EPSG:4326</span>, <code>Polygon</code>/<code>MultiPolygon</code>) + <code>water_change_metrics.json</code></span>
+                  <span class="io-sep">|</span>
+                  <span>đối chứng <code>jrc-gsw</code> <code>seasonality</code>/<code>occurrence</code> (30m <code>EPSG:4326</code> → 10m <code>EPSG:32648</code>) → <code>data/processed/jrc_validation_summary.json</code></span>
+                </div>
+              </div>
+            </div>
+            <div class="anatomy-row">
+              <div class="anatomy-key">3. Công thức / Lõi</div>
+              <div class="anatomy-val">
+                Thư viện: <code>scipy.ndimage</code> (<code>binary_opening</code>, <code>binary_closing</code>), <code>rasterio.features.shapes</code> (4-connected), <code>geopandas</code>/<code>shapely</code>, <code>rasterio.warp.reproject</code> (<code>Resampling.nearest</code>)
+                <div class="equation-card">
+                  <div class="equation-math">
+                    <span class="eq-lhs">IoU =</span>
+                    <span class="eq-frac">
+                      <span class="eq-num">TP</span>
+                      <span class="eq-den">TP + FP + FN</span>
+                    </span>
+                  </div>
+                  <span class="eq-cite">Jaccard Index · Đối chứng Sentinel-2 (10m) vs JRC GSW (30m)</span>
+                </div>
+                <div class="code-wrap">
+                  <div class="code-head">
+                    <span>vectorize.py &amp; validate_jrc.py</span>
+                    <button class="copy-btn" type="button" data-copy>Copy</button>
+                  </div>
+                  <pre><code>opened = ndimage.binary_opening(binary_mask.astype(bool), structure=MORPH_KERNEL_3X3)
+closed = ndimage.binary_closing(opened, structure=MORPH_KERNEL_3X3)
+simplified = gdf_4326.geometry.simplify(simplify_tol_deg, preserve_topology=True).make_valid()
+official_iou: float | None = float(seas_metrics["iou"]) if yr &lt;= 2020 else None</code></pre>
+                </div>
+              </div>
+            </div>
+            <div class="anatomy-row">
+              <div class="anatomy-key">4. Lý do kỹ thuật</div>
+              <div class="anatomy-val">
+                <div class="rationale-note">
+                  Lọc hình thái 3×3 + ngưỡng diện tích <code>50 px</code> (<code>0.005 km²</code>) xóa nhiễu muối tiêu và rung viền 1–2 pixel khi tính <code>gain</code>/<code>loss</code>; đo diện tích/chu vi trên <code>EPSG:32648</code> trước khi tái chiếu 1 lần sang <code>EPSG:4326</code> và đơn giản hóa <code>0.0001°</code> giữ sai số diện tích nhỏ mà vẫn đạt giới hạn <code>&lt; 500 KB</code>; gán <code>null</code> cho <code>jrc_iou_score</code> năm 2022–2024 vì dữ liệu JRC GSW v1.3 chỉ phủ tới năm 2020.
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Module (c) -->
+        <article class="module-panel" id="panel-c" role="tabpanel" aria-labelledby="tab-c" data-mod="c" hidden>
+          <div class="module-head">
+            <h3><span class="module-index">c</span> Xử lý dân số GHSL + nội suy + chồng lớp Buffer 500m</h3>
+            <div class="crs-legend"><span class="crs-tag crs-54009">ESRI:54009</span><span class="crs-tag crs-32648">EPSG:32648</span><span class="crs-tag crs-4326">EPSG:4326</span></div>
+          </div>
+          <div class="anatomy-grid">
+            <div class="anatomy-row">
+              <div class="anatomy-key">1. Tên file &amp; hàm</div>
+              <div class="anatomy-val">
+                <code>services/gis-pipeline/src/population/clip_population.py</code> (<code>download_and_clip_ghsl_epoch</code>, <code>interpolate_population_grid</code>), <code>services/gis-pipeline/src/population/spatial_overlay.py</code> (<code>load_active_water_32648</code>, <code>compute_pop_in_water_buffer</code>), và <code>services/gis-pipeline/src/population/grid_to_geojson.py</code> (<code>aggregate_100m_to_250m</code>, <code>export_population_grid_geojson</code>).
+              </div>
+            </div>
+            <div class="anatomy-row">
+              <div class="anatomy-key">2. Input → Output</div>
+              <div class="anatomy-val">
+                <div class="io-flow">
+                  <span>Tile <code>GHS-POP R2023A</code> 100m (<span class="crs-tag crs-54009">ESRI:54009</span>, mốc 2015/2020/2025) + <code>water_{yr}.geojson</code> (<code>EPSG:4326</code>)</span>
+                  <span class="io-sep">→</span>
+                  <span><code>pop_100m_{yr}.tif</code> (<code>float32</code>, 100m, <span class="crs-tag crs-32648">EPSG:32648</span>, <code>NoData=-1.0</code>)</span>
+                  <span class="io-sep">→</span>
+                  <span><code>data/processed/pop_overlay_metrics.json</code> + <code>data/processed/pop_{yr}.geojson</code> (ô lưới 250m, <span class="crs-tag crs-4326">EPSG:4326</span>)</span>
+                </div>
+              </div>
+            </div>
+            <div class="anatomy-row">
+              <div class="anatomy-key">3. Công thức / Lõi</div>
+              <div class="anatomy-val">
+                Tái chiếu bảo toàn khối lượng (<code>rasterio.warp.reproject</code>), nội suy tuyến tính theo mốc 5 năm, chồng lớp buffer (<code>shapely</code> + <code>rasterio.mask</code>), và gộp ô bảo toàn 100m → 50m → 250m (<code>numpy</code>):
+                <div class="code-wrap">
+                  <div class="code-head">
+                    <span>clip_population.py · spatial_overlay.py · grid_to_geojson.py</span>
+                    <button class="copy-btn" type="button" data-copy>Copy</button>
+                  </div>
+                  <pre><code>reproj[inside_aoi] *= float(total_native / total_reproj)
+return ((1.0 - weight) * grid_start + weight * grid_end).astype(np.float32)
+buffer_geom = active_water.geometry.union_all().buffer(buffer_m)
+agg_250m = np.repeat(np.repeat(clean * 0.25, 2, axis=0), 2, axis=1).reshape(h_250, 5, w_250, 5).sum(axis=(1, 3)).astype(np.float32)</code></pre>
+                </div>
+              </div>
+            </div>
+            <div class="anatomy-row">
+              <div class="anatomy-key">4. Lý do kỹ thuật</div>
+              <div class="anatomy-val">
+                <div class="rationale-note">
+                  Tái chiếu song tuyến dữ liệu đếm dân số từ <code>ESRI:54009</code> sang <code>EPSG:32648</code> làm sai lệch tổng pixel nên bắt buộc nhân hệ số <code>total_native / total_reproj</code> để bảo toàn 100% dân số gốc; chỉ tạo buffer 500m quanh mặt nước hoạt động (<code>stable</code> + <code>gain</code>, loại <code>loss</code>) và chia ô phụ 50m để gộp sang lưới 250m (bội chung của snap 500m) giúp không thất thoát dân số trong khi giữ file <code>&lt; 1536 KB</code>.
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Module (d) -->
+        <article class="module-panel" id="panel-d" role="tabpanel" aria-labelledby="tab-d" data-mod="d" hidden>
+          <div class="module-head">
+            <h3><span class="module-index">d</span> Kiểm thử chuẩn schema &amp; nạp PostGIS (QA pipeline + <code>seed.py</code> + API PostGIS)</h3>
+            <span class="crs-tag crs-4326">GEOMETRY(4326) · GiST</span>
+          </div>
+          <div class="anatomy-grid">
+            <div class="anatomy-row">
+              <div class="anatomy-key">1. Tên file &amp; hàm</div>
+              <div class="anatomy-val">
+                <code>services/gis-pipeline/src/validate_outputs.py</code> (<code>audit_processed_outputs</code>, <code>package_handover_bundles</code>), <code>services/api/scripts/seed.py</code> (<code>load_features</code>, <code>upsert_layer</code>, <code>seed</code>), <code>services/api/app/models.py</code> (<code>WaterPolygon</code>, <code>PopulationGrid</code>, <code>TimeseriesMetric</code>), và <code>services/api/app/routers/_common.py</code> (<code>feature_collection_query</code>) / <code>layers.py</code> (<code>get_water_layer</code>, <code>get_population_layer</code>).
+              </div>
+            </div>
+            <div class="anatomy-row">
+              <div class="anatomy-key">2. Input → Output</div>
+              <div class="anatomy-val">
+                <div class="io-flow">
+                  <span>11 file contract <code>data/processed/{water_*,pop_*,timeseries_summary}</code> (<span class="crs-tag crs-4326">EPSG:4326</span>)</span>
+                  <span class="io-sep">→</span>
+                  <span>bảng PostGIS <code>water_polygons</code>, <code>population_grids</code> (<code>GEOMETRY(GEOMETRY, 4326)</code> + GiST &amp; B-tree) và <code>timeseries_metrics</code></span>
+                  <span class="io-sep">→</span>
+                  <span>HTTP GET trả về chuỗi JSON GeoJSON <code>FeatureCollection</code> (<code>EPSG:4326</code>, 6 chữ số thập phân, nén GZip)</span>
+                </div>
+              </div>
+            </div>
+            <div class="anatomy-row">
+              <div class="anatomy-key">3. Công thức / Lõi</div>
+              <div class="anatomy-val">
+                Thư viện: <code>jsonschema.validate</code> (pipeline), SQLAlchemy + GeoAlchemy2 + PostGIS (<code>ST_GeomFromGeoJSON</code>, <code>ST_MakeValid</code>, <code>ST_CollectionExtract</code>, <code>ST_AsGeoJSON</code>, <code>json_agg</code>):
+                <div class="code-wrap">
+                  <div class="code-head">
+                    <span>services/api/scripts/seed.py &amp; services/api/app/routers/_common.py</span>
+                    <button class="copy-btn" type="button" data-copy>Copy</button>
+                  </div>
+                  <pre><code>func.ST_Force2D(func.ST_SetSRID(func.ST_GeomFromGeoJSON(geojson), 4326))
+values(geom=func.ST_Multi(func.ST_CollectionExtract(func.ST_MakeValid(table.c.geom), 3)))
+cast(func.ST_AsGeoJSON(model.geom, GEOJSON_MAX_DECIMALS), JSON)</code></pre>
+                </div>
+              </div>
+            </div>
+            <div class="anatomy-row">
+              <div class="anatomy-key">4. Lý do kỹ thuật</div>
+              <div class="anatomy-val">
+                <div class="rationale-note">
+                  Dùng kiểu cột tổng quát <code>GEOMETRY(4326)</code> kết hợp <code>ST_MakeValid</code> + <code>ST_CollectionExtract(..., 3)</code> xử lý trơn tru cả <code>Polygon</code>/<code>MultiPolygon</code> (đảo giữa Hồ Tây, bãi bồi Sông Hồng) và loại bỏ điểm/đoạn suy biến sau sửa lỗi; ghép GeoJSON trực tiếp trong PostgreSQL (<code>ST_AsGeoJSON</code> + <code>json_agg</code>) tránh giải mã WKB và vòng lặp Python nên độ trễ API <code>&lt; 50 ms</code>.
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- SECTION 3: 26 MAGIC NUMBERS TABLE -->
+    <section id="sec-magic" class="atlas-section">
+      <div class="section-head">
+        <div>
+          <span class="section-kicker">Phần 03 / 04 · Tham số nhạy cảm</span>
+          <h2>Bảng tham số &amp; ngưỡng "nhạy cảm" (Magic Numbers)</h2>
+          <p class="section-desc">26 hằng số và ngưỡng quyết định trực tiếp đến độ chính xác không gian, dung lượng WebGIS và hiệu năng truy vấn.</p>
+        </div>
+      </div>
+
+      <div class="table-toolbar">
+        <div class="search-box">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="magicSearch" class="search-input" type="search" placeholder="Tìm tham số, file, giá trị (vd: Otsu, 500, 4326, SCL, simplify, PostGIS)..." aria-label="Tìm kiếm tham số nhạy cảm" />
+        </div>
+        <span class="count-indicator" id="magicCount" aria-live="polite">Hiển thị 26 / 26 tham số</span>
+      </div>
+
+      <div class="cat-bar" role="group" aria-label="Lọc nhóm tham số">
+        <button class="cat-btn" type="button" data-cat-filter="all" aria-pressed="true">Tất cả (26)</button>
+        <button class="cat-btn" type="button" data-cat-filter="crs" aria-pressed="false">CRS &amp; Thời gian</button>
+        <button class="cat-btn" type="button" data-cat-filter="s2" aria-pressed="false">Sentinel-2 &amp; Otsu</button>
+        <button class="cat-btn" type="button" data-cat-filter="vec" aria-pressed="false">Vector &amp; JRC</button>
+        <button class="cat-btn" type="button" data-cat-filter="pop" aria-pressed="false">Dân số &amp; Buffer</button>
+        <button class="cat-btn" type="button" data-cat-filter="db" aria-pressed="false">QA, PostGIS &amp; API</button>
+      </div>
+
+      <div class="table-frame">
+        <div class="table-scroll">
+          <table class="atlas-table" id="magicTable">
+            <thead>
+              <tr>
+                <th>Tham số / Hằng số</th>
+                <th>File</th>
+                <th>Giá trị</th>
+                <th><span class="impact-dot up" aria-hidden="true"></span>Tác động nếu tăng</th>
+                <th><span class="impact-dot down" aria-hidden="true"></span>Tác động nếu giảm</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-cat="crs"><td><code>CRS_STORAGE</code> / <code>srid</code></td><td><code>gis-pipeline/src/config.py</code>, <code>api/app/models.py</code></td><td class="param-val">EPSG:4326 (4326)</td><td><span class="impact-text is-up">Không áp dụng (bắt buộc theo chuẩn RFC 7946 GeoJSON &amp; MapLibre)</span></td><td><span class="impact-text is-down">Sai chuẩn WGS84 gây lệch tọa độ trên MapLibre và lỗi schema</span></td></tr>
+              <tr data-cat="crs"><td><code>CRS_METRIC</code></td><td><code>gis-pipeline/src/config.py</code>, <code>api/app/schemas.py</code></td><td class="param-val">EPSG:32648</td><td><span class="impact-text is-up">Sai múi chiếu UTM gây méo diện tích (km²) và bán kính buffer 500m</span></td><td><span class="impact-text is-down">Tính trực tiếp trên 4326 (độ) gây sai số biến dạng diện tích nghiêm trọng</span></td></tr>
+              <tr data-cat="crs"><td><code>YEARS</code> / <code>VALID_YEARS</code></td><td><code>gis-pipeline/src/config.py</code>, <code>api/app/config.py</code></td><td class="param-val">[2016, 2018, 2020, 2022, 2024]</td><td><span class="impact-text is-up">Tăng mật độ chuỗi thời gian nhưng tăng chi phí tải/xử lý</span></td><td><span class="impact-text is-down">Mất độ phân giải xu hướng biến động theo chu kỳ 2 năm</span></td></tr>
+              <tr data-cat="s2"><td><code>DRY_SEASON_WINDOW</code> / <code>SECONDARY_DRY_WINDOW</code></td><td><code>gis-pipeline/src/config.py</code>, <code>fetch_stac.py</code></td><td class="param-val">01-01..04-30 / 10-01..12-31</td><td><span class="impact-text is-up">Mở rộng sang mùa mưa gây phồng diện tích mặt nước giả (ngập lụt)</span></td><td><span class="impact-text is-down">Khó tìm đủ ảnh ít mây cho khu vực Hà Nội</span></td></tr>
+              <tr data-cat="s2"><td><code>MAX_CLOUD_COVER_PCT</code></td><td><code>gis-pipeline/src/config.py</code></td><td class="param-val">10.0% (fallback 25%, 35%)</td><td><span class="impact-text is-up">Nhiều cảnh ứng viên hơn nhưng tăng nguy cơ lọt mây/mù</span></td><td><span class="impact-text is-down">Nhanh rơi vào nhánh fallback hoặc thiếu cảnh sạch</span></td></tr>
+              <tr data-cat="s2"><td><code>MIN_AOI_COVERAGE_RATIO</code></td><td><code>gis-pipeline/src/water/fetch_stac.py</code></td><td class="param-val">0.95</td><td><span class="impact-text is-up">Loại cả cảnh tốt chỉ hụt góc nhỏ ở biên AOI</span></td><td><span class="impact-text is-down">Nhận cảnh khuyết mảng lớn tạo lỗ NoData trong composite</span></td></tr>
+              <tr data-cat="s2"><td><code>MAX_SCENE_AOI_CLOUD_PCT</code> / <code>TARGET_COMBINED_CLEAR_PCT</code></td><td><code>gis-pipeline/src/water/fetch_stac.py</code></td><td class="param-val">40.0% / 98.0%</td><td><span class="impact-text is-up">Tải cảnh nhiều mây hơn hoặc ép tải thêm cảnh (trần 4 cảnh)</span></td><td><span class="impact-text is-down">Lọc bỏ cảnh sạch cục bộ cần để vá lỗ, hoặc để sót lỗ NaN</span></td></tr>
+              <tr data-cat="s2"><td><code>S2_PB0400_CUTOFF_DATE</code> / <code>S2_BOA_ADD_OFFSET</code></td><td><code>gis-pipeline/src/config.py</code></td><td class="param-val">2022-01-25 / -1000 (PB ≥ 4.0)</td><td><span class="impact-text is-up">Trừ quá mức làm cắt cụt phản xạ vùng tối (nước) về 0</span></td><td><span class="impact-text is-down">Không trừ đủ làm phồng giá trị B03/B11, lệch MNDWI giai đoạn 2022–2024</span></td></tr>
+              <tr data-cat="s2"><td><code>INVALID_SCL_CLASSES</code></td><td><code>gis-pipeline/src/config.py</code></td><td class="param-val">(0, 1, 3, 8, 9, 10)</td><td><span class="impact-text is-up">Che thêm lớp (vd. 2/7) dễ xóa nhầm mặt nước tối/đô thị</span></td><td><span class="impact-text is-down">Che ít hơn làm lọt mây và bóng mây thành mặt nước giả</span></td></tr>
+              <tr data-cat="s2"><td><code>OTSU_WINDOW_MIN</code> / <code>OTSU_WINDOW_MAX</code></td><td><code>gis-pipeline/src/config.py</code></td><td class="param-val">-0.30 / 0.60 (tối thiểu 100 px)</td><td><span class="impact-text is-up">Kéo dài đuôi histogram đất/thực vật làm lệch đỉnh hai mốt</span></td><td><span class="impact-text is-down">Cửa sổ quá hẹp có thể bỏ sót thung lũng phân tách thật</span></td></tr>
+              <tr data-cat="s2"><td><code>OTSU_CLAMP_MIN</code> / <code>OTSU_CLAMP_MAX</code></td><td><code>gis-pipeline/src/config.py</code></td><td class="param-val">0.00 / 0.15</td><td><span class="impact-text is-up">Ngưỡng nước khắt khe hơn, dễ bỏ sót nước đục/nông</span></td><td><span class="impact-text is-down">Ngưỡng thấp/âm bắt nhầm bóng tòa nhà và mặt đường nhựa</span></td></tr>
+              <tr data-cat="vec"><td><code>MORPH_KERNEL_3X3</code></td><td><code>gis-pipeline/src/water/vectorize.py</code></td><td class="param-val">Ma trận 3×3 toàn 1</td><td><span class="impact-text is-up">Xói mòn và làm đứt gãy các kênh mương, sông hẹp</span></td><td><span class="impact-text is-down">Sót nhiễu muối tiêu và răng cưa 1 pixel dọc bờ nước</span></td></tr>
+              <tr data-cat="vec"><td><code>MIN_WATER_AREA_KM2</code></td><td><code>gis-pipeline/src/config.py</code></td><td class="param-val">0.005 km² (50 px @ 10m)</td><td><span class="impact-text is-up">Xóa mất ao hồ đô thị nhỏ, giảm số đa giác</span></td><td><span class="impact-text is-down">Giữ lại cụm nhiễu nhỏ, phình GeoJSON và tạo gain/loss giả</span></td></tr>
+              <tr data-cat="vec"><td><code>connectivity</code> / <code>baseline_year</code></td><td><code>gis-pipeline/src/water/vectorize.py</code></td><td class="param-val">4 (4-connected) / 2016</td><td><span class="impact-text is-up">8-connected gộp nhầm các hồ chỉ chạm góc chéo; đổi mốc làm lệch toàn bộ gain/loss</span></td><td><span class="impact-text is-down">Không áp dụng (4 là chuẩn bảo thủ khi polygonize)</span></td></tr>
+              <tr data-cat="vec"><td><code>SIMPLIFY_TOLERANCE_DEG</code></td><td><code>gis-pipeline/src/config.py</code></td><td class="param-val">0.0001° (~11 m)</td><td><span class="impact-text is-up">File nhỏ hơn nhưng bờ sông/hồ bị gãy khúc, lệch diện tích</span></td><td><span class="impact-text is-down">Đường bờ sắc hơn nhưng dễ vượt trần 500 KB WebGIS</span></td></tr>
+              <tr data-cat="vec"><td>Coordinate <code>precision</code> / <code>GEOJSON_MAX_DECIMALS</code></td><td><code>vectorize.py</code>, <code>grid_to_geojson.py</code>, <code>api/app/routers/_common.py</code></td><td class="param-val">6 chữ số (~0.11 m ở 21°N)</td><td><span class="impact-text is-up">Phình payload JSON &gt;30% với độ chính xác dưới mm vô nghĩa (ảnh 10m)</span></td><td><span class="impact-text is-down">Giảm còn 3–4 chữ số gây giật tọa độ 11–110 m, bẹp kênh hẹp</span></td></tr>
+              <tr data-cat="vec"><td>JRC <code>seasonality</code> / <code>occurrence</code></td><td><code>gis-pipeline/src/water/validate_jrc.py</code></td><td class="param-val">1..12 tháng / 25..100%</td><td><span class="impact-text is-up">Chỉ giữ mặt nước vĩnh viễn → giảm Recall so với ảnh mùa khô S2</span></td><td><span class="impact-text is-down">Gộp cả pixel ngập tạm thời → giảm IoU đối chứng của S2</span></td></tr>
+              <tr data-cat="pop"><td><code>GHSL_EPOCHS</code> / <code>GHSL_NODATA</code></td><td><code>gis-pipeline/src/population/clip_population.py</code></td><td class="param-val">(2015, 2020, 2025) / -1.0 (gốc -200.0)</td><td><span class="impact-text is-up">Cố định theo chuẩn chu kỳ 5 năm của EC JRC R2023A</span></td><td><span class="impact-text is-down">Không thể tách nhỏ hơn nếu không nội suy tuyến tính</span></td></tr>
+              <tr data-cat="pop"><td>Reproject <code>pad</code> / Grid <code>snap</code></td><td><code>gis-pipeline/src/population/clip_population.py</code></td><td class="param-val">300.0 m / 500.0 m</td><td><span class="impact-text is-up">Pad lớn an toàn biên hơn; snap lớn hơn tăng phần đệm rìa</span></td><td><span class="impact-text is-down">Pad nhỏ gây NaN ở rìa khi bilinear; snap không chia hết 250m làm lệch lưới</span></td></tr>
+              <tr data-cat="pop"><td><code>BUFFER_RADIUS_METERS</code></td><td><code>gis-pipeline/src/config.py</code></td><td class="param-val">500.0 m</td><td><span class="impact-text is-up">Mở rộng hành lang ven nước → tăng pop_in_buffer_500m</span></td><td><span class="impact-text is-down">Thu hẹp hành lang → giảm dân số chịu ảnh hưởng ven nước</span></td></tr>
+              <tr data-cat="pop"><td><code>POP_GRID_AGG_METERS</code></td><td><code>gis-pipeline/src/config.py</code></td><td class="param-val">250 m (0.0625 km²)</td><td><span class="impact-text is-up">Ít ô hơn, file nhẹ hơn nhưng mất chi tiết phân bố dân cư</span></td><td><span class="impact-text is-down">Mịn hơn nhưng số ô tăng bậc 2, dễ vượt trần 1536 KB</span></td></tr>
+              <tr data-cat="pop"><td><code>MIN_POP_PER_CELL</code></td><td><code>gis-pipeline/src/config.py</code></td><td class="param-val">5.0 người/ô</td><td><span class="impact-text is-up">File nhẹ hơn nhưng bỏ sót vùng ven đô mật độ thấp</span></td><td><span class="impact-text is-down">Giữ nhiều ô gần rỗng, phình dung lượng pop_{yr}.geojson</span></td></tr>
+              <tr data-cat="db"><td><code>MAX_WATER_GEOJSON_KB</code> / <code>MAX_POP_GEOJSON_KB</code> / Area diff</td><td><code>gis-pipeline/src/validate_outputs.py</code></td><td class="param-val">500 KB / 1536 KB / 0.02 km²</td><td><span class="impact-text is-up">Cho phép payload nặng (chậm tải WebGIS) hoặc che giấu lệch diện tích</span></td><td><span class="impact-text is-down">Báo lỗi QA giả dù làm tròn 2 chữ số thập phân bình thường</span></td></tr>
+              <tr data-cat="db"><td><code>PA3_LON_BOUNDS</code> / <code>PA3_LAT_BOUNDS</code></td><td><code>gis-pipeline/src/validate_outputs.py</code></td><td class="param-val">(105.75, 105.96) / (20.98, 21.18)</td><td><span class="impact-text is-up">Nới lỏng kiểm tra phát hiện lỗi lệch hệ tọa độ</span></td><td><span class="impact-text is-down">Báo lỗi giả cho các đa giác sát biên AOI</span></td></tr>
+              <tr data-cat="db"><td><code>CHUNK_SIZE</code> / <code>ST_CollectionExtract</code> type</td><td><code>services/api/scripts/seed.py</code></td><td class="param-val">500 dòng / 3 (Polygon)</td><td><span class="impact-text is-up">Chunk lớn ít round-trip hơn nhưng tăng áp lực bộ nhớ parse SQL</span></td><td><span class="impact-text is-down">Chunk nhỏ làm chậm seed; đổi type 3 sang 1/2 sẽ xóa sạch đa giác</span></td></tr>
+              <tr data-cat="db"><td><code>GZipMiddleware minimum_size</code> / DB <code>pool_size</code>+<code>max_overflow</code></td><td><code>api/app/main.py</code>, <code>api/app/db.py</code></td><td class="param-val">1024 B / 5 + 10 (tối đa 15)</td><td><span class="impact-text is-up">Bỏ sót nén GeoJSON cỡ vừa; pool quá lớn dễ cạn max_connections DB</span></td><td><span class="impact-text is-down">Tốn CPU nén response /health nhỏ; pool nhỏ gây nghẽn khi FE preload 10 request song song</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: 7 PRIORITIZED RESEARCH TOPICS -->
+    <section id="sec-research" class="atlas-section">
+      <div class="section-head">
+        <div>
+          <span class="section-kicker">Phần 04 / 04 · Lộ trình tự học</span>
+          <h2>Danh sách 7 từ khóa cần tự research thêm</h2>
+          <p class="section-desc">Xếp đúng thứ tự ưu tiên từ nền tảng viễn thám tới hiệu năng PostGIS/WebGIS — đánh dấu từng mục để lưu tiến độ ôn tập.</p>
+        </div>
+      </div>
+
+      <div class="study-bar">
+        <span class="study-bar-label" id="progressText">Tiến độ ôn tập: 0 / 7</span>
+        <div class="study-track" aria-hidden="true">
+          <div class="study-fill" id="progressFill"></div>
+        </div>
+        <button class="action-btn" id="resetProgress" type="button" style="min-height:32px;">Đặt lại</button>
+      </div>
+
+      <div class="topic-list" id="topicList">
+        <label class="topic-card" data-topic="1">
+          <input class="topic-checkbox" type="checkbox" />
+          <div>
+            <span class="topic-rank">Ưu tiên 01</span>
+            <h3>Chỉ số MNDWI (Xu, 2006) &amp; Chuẩn hóa bức xạ Sentinel-2 L2A (PB 04.00 Offset, SCL)</h3>
+            <p>Nền tảng viễn thám cốt lõi nhất của đồ án: cần giải thích rõ vì sao thay băng NIR bằng SWIR (<code>B11</code>) triệt được nhiễu bê tông/đô thị tại Hà Nội, và vì sao bắt buộc trừ <code>-1000</code> sau mốc <code>2022-01-25</code> để chuỗi 2016–2024 không bị gãy thang đo.</p>
+          </div>
+        </label>
+
+        <label class="topic-card" data-topic="2">
+          <input class="topic-checkbox" type="checkbox" />
+          <div>
+            <span class="topic-rank">Ưu tiên 02</span>
+            <h3>Phân ngưỡng động Otsu có cửa sổ &amp; kẹp biên (Windowed &amp; Clamped Otsu Thresholding)</h3>
+            <p>Cần nắm nguyên lý cực đại hóa phương sai liên lớp (inter-class variance) của Otsu và giải thích được vì sao ảnh đô thị không có phân bố hai đỉnh lý tưởng nên phải giới hạn cửa sổ <code>[-0.30, 0.60]</code> kết hợp kẹp biên <code>[0.00, 0.15]</code>.</p>
+          </div>
+        </label>
+
+        <label class="topic-card" data-topic="3">
+          <input class="topic-checkbox" type="checkbox" />
+          <div>
+            <span class="topic-rank">Ưu tiên 03</span>
+            <h3>Kiến trúc đa hệ quy chiếu (Multi-CRS: <code>EPSG:4326</code> vs <code>EPSG:32648</code> vs <code>ESRI:54009</code>)</h3>
+            <p>Câu hỏi kinh điển của hội đồng GIS: nắm chắc ranh giới giữa hệ tọa độ địa lý (lưu trữ chuẩn RFC 7946/PostGIS/WebGIS), hệ chiếu mét UTM Zone 48N (tính diện tích, chu vi, buffer 500m) và hệ chiếu diện tích bằng World Mollweide của GHSL.</p>
+          </div>
+        </label>
+
+        <label class="topic-card" data-topic="4">
+          <input class="topic-checkbox" type="checkbox" />
+          <div>
+            <span class="topic-rank">Ưu tiên 04</span>
+            <h3>Hậu xử lý hình thái học, Vector hóa &amp; Tính hợp lệ Topo (Morphology, Douglas–Peucker, OGC Validity)</h3>
+            <p>Giúp bảo vệ trọn vẹn chuỗi chuyển đổi raster → vector: vai trò của <code>opening</code>/<code>closing</code> 3×3, liên thông 4 hướng, đơn giản hóa bảo toàn topo (<code>simplify(..., preserve_topology=True)</code>) và sửa đa giác tự cắt trong PostGIS (<code>ST_MakeValid</code> + <code>ST_CollectionExtract(..., 3)</code>).</p>
+          </div>
+        </label>
+
+        <label class="topic-card" data-topic="5">
+          <input class="topic-checkbox" type="checkbox" />
+          <div>
+            <span class="topic-rank">Ưu tiên 05</span>
+            <h3>Tái chiếu &amp; tổng hợp bảo toàn khối lượng (Mass-Preserving / Pycnophylactic Reprojection &amp; Aggregation)</h3>
+            <p>Rất dễ bị hỏi xoáy ở phần dân số: giải thích vì sao dữ liệu đếm dân số GHSL 100m khi tái chiếu <code>bilinear</code> sẽ lệch tổng dân số nên phải nhân chuẩn hóa <code>total_native / total_reproj</code>, và cách chia ô phụ 50m để gộp lên lưới 250m mà không thất thoát người.</p>
+          </div>
+        </label>
+
+        <label class="topic-card" data-topic="6">
+          <input class="topic-checkbox" type="checkbox" />
+          <div>
+            <span class="topic-rank">Ưu tiên 06</span>
+            <h3>Đánh giá độ chính xác viễn thám (Confusion Matrix, IoU/Jaccard, F1) &amp; Chênh lệch đa cảm biến (10m vs 30m)</h3>
+            <p>Cần thuộc công thức IoU, F1, Precision, Recall và biết lập luận về sai số hỗn hợp pixel (mixed-pixel) khi đối chứng Sentinel-2 10m với JRC GSW 30m (Landsat), cũng như lý do <code>jrc_iou_score</code> bằng <code>null</code> cho năm 2022–2024.</p>
+          </div>
+        </label>
+
+        <label class="topic-card" data-topic="7">
+          <input class="topic-checkbox" type="checkbox" />
+          <div>
+            <span class="topic-rank">Ưu tiên 07</span>
+            <h3>Chỉ mục không gian PostGIS (GiST R-tree) &amp; Truyền tải In-DB <code>ST_AsGeoJSON</code> so với Vector Tiles (<code>ST_AsMVT</code>)</h3>
+            <p>Giúp trả lời thuyết phục về hiệu năng WebGIS: vì sao ghép GeoJSON trong PostgreSQL + GZip + lọc GPU trên MapLibre đạt <code>&lt; 50 ms</code> và 60 FPS cho AOI 241,8 km², đồng thời chỉ ra ngưỡng quy mô (cấp quốc gia/toàn cầu) cần chuyển sang <code>ST_AsMVT</code> + <code>ST_TileEnvelope</code>.</p>
+          </div>
+        </label>
+      </div>
+    </section>
+
+    <footer>
+      <span>ChangeDetectionGIS · Editorial Atlas Edition (v2)</span>
+      <span>Nguồn đối chiếu: CORE_STUDY.md · 100% codebase-verified</span>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      // 1. Reading Progress Bar & Scroll-Spy
+      const progressBar = document.getElementById('readingProgress');
+      const navLinks = Array.from(document.querySelectorAll('#topNav a[data-spy]'));
+      const sections = navLinks.map(a => document.getElementById(a.dataset.spy)).filter(Boolean);
+
+      function updateScrollUI() {
+        const scrollTop = window.scrollY;
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+        progressBar.style.width = pct.toFixed(1) + '%';
+
+        // Scroll-spy active section
+        let currentId = sections[0]?.id || '';
+        const offset = 130;
+        for (const sec of sections) {
+          if (sec.getBoundingClientRect().top <= offset) {
+            currentId = sec.id;
+          }
+        }
+        navLinks.forEach(a => {
+          a.classList.toggle('active', a.dataset.spy === currentId);
+        });
+      }
+
+      window.addEventListener('scroll', updateScrollUI, { passive: true });
+      window.addEventListener('resize', updateScrollUI, { passive: true });
+      updateScrollUI();
+
+      // 2. Theme Toggle (persisted)
+      const html = document.documentElement;
+      const themeBtn = document.getElementById('themeToggle');
+      const themeLabel = document.getElementById('themeLabel');
+      const savedTheme = localStorage.getItem('cdgis_theme_v2') || 'light';
+
+      function applyTheme(t) {
+        html.setAttribute('data-theme', t);
+        themeLabel.textContent = t === 'dark' ? 'Giấy sáng' : 'Bản đồ đêm';
+        localStorage.setItem('cdgis_theme_v2', t);
+      }
+      applyTheme(savedTheme);
+      themeBtn.addEventListener('click', () => {
+        applyTheme(html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+      });
+
+      // 3. Section 2 Tabs (with keyboard Left/Right support + "Xem tất cả")
+      const tabBtns = Array.from(document.querySelectorAll('.tab-btn[data-tab]'));
+      const modPanels = Array.from(document.querySelectorAll('.module-panel[data-mod]'));
+
+      function selectTab(target) {
+        tabBtns.forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === target)));
+        modPanels.forEach(panel => {
+          panel.hidden = target !== 'all' && panel.dataset.mod !== target;
+        });
+      }
+
+      tabBtns.forEach((btn, idx) => {
+        btn.addEventListener('click', () => selectTab(btn.dataset.tab));
+        btn.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+            e.preventDefault();
+            const next = e.key === 'ArrowRight'
+              ? tabBtns[(idx + 1) % tabBtns.length]
+              : tabBtns[(idx - 1 + tabBtns.length) % tabBtns.length];
+            next.focus();
+            selectTab(next.dataset.tab);
+          }
+        });
+      });
+
+      // 4. Copy Code Buttons
+      document.querySelectorAll('[data-copy]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const code = btn.closest('.code-wrap').querySelector('pre').innerText;
+          try {
+            await navigator.clipboard.writeText(code);
+            const prev = btn.textContent;
+            btn.textContent = 'Đã copy';
+            setTimeout(() => (btn.textContent = prev), 1400);
+          } catch {
+            btn.textContent = 'Lỗi copy';
+          }
+        });
+      });
+
+      // 5. Magic Numbers Live Search + Category Filter
+      const searchInput = document.getElementById('magicSearch');
+      const catBtns = Array.from(document.querySelectorAll('[data-cat-filter]'));
+      const rows = Array.from(document.querySelectorAll('#magicTable tbody tr'));
+      const countEl = document.getElementById('magicCount');
+      let activeCat = 'all';
+
+      function filterTable() {
+        const q = searchInput.value.trim().toLowerCase();
+        let shown = 0;
+        rows.forEach(row => {
+          const matchCat = activeCat === 'all' || row.dataset.cat === activeCat;
+          const matchText = !q || row.innerText.toLowerCase().includes(q);
+          const visible = matchCat && matchText;
+          row.hidden = !visible;
+          if (visible) shown++;
+        });
+        countEl.textContent = `Hiển thị ${shown} / ${rows.length} tham số`;
+      }
+
+      searchInput.addEventListener('input', filterTable);
+      catBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeCat = btn.dataset.catFilter;
+          catBtns.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+          filterTable();
+        });
+      });
+
+      // 6. Research Checklist Progress (persisted in localStorage)
+      const STORAGE_KEY = 'cdgis_study_topics_v1';
+      const cards = Array.from(document.querySelectorAll('.topic-card'));
+      const progressText = document.getElementById('progressText');
+      const progressFill = document.getElementById('progressFill');
+      const resetBtn = document.getElementById('resetProgress');
+
+      function loadProgress() {
+        let saved = {};
+        try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch {}
+        cards.forEach(card => {
+          const cb = card.querySelector('.topic-checkbox');
+          cb.checked = Boolean(saved[card.dataset.topic]);
+          card.classList.toggle('checked', cb.checked);
+        });
+        updateProgressUI();
+      }
+
+      function saveProgress() {
+        const state = {};
+        cards.forEach(card => {
+          const cb = card.querySelector('.topic-checkbox');
+          state[card.dataset.topic] = cb.checked;
+          card.classList.toggle('checked', cb.checked);
+        });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        updateProgressUI();
+      }
+
+      function updateProgressUI() {
+        const done = cards.filter(c => c.querySelector('.topic-checkbox').checked).length;
+        progressText.textContent = `Tiến độ ôn tập: ${done} / ${cards.length}`;
+        progressFill.style.width = `${Math.round((done / cards.length) * 100)}%`;
+      }
+
+      cards.forEach(card => {
+        card.querySelector('.topic-checkbox').addEventListener('change', saveProgress);
+      });
+
+      resetBtn.addEventListener('click', () => {
+        localStorage.removeItem(STORAGE_KEY);
+        loadProgress();
+      });
+
+      loadProgress();
+    })();
+  </script>
+</body>
+</html>
